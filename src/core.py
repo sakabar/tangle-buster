@@ -5,28 +5,28 @@ Tangle Buster - Core classes
 """
 
 import uuid
-from typing import Dict, List, Optional
+
 import networkx as nx
 
 
 class Node:
     """グラフのノード（頂点）を表現するクラス"""
-    
+
     def __init__(self, name: str, description: str = "", type_: str = "normal"):
         self.id = str(uuid.uuid4())
         self.name = name
         self.description = description
         self.type = type_
-    
+
     def to_dict(self) -> dict:
         """辞書形式に変換"""
         return {
             "id": self.id,
             "name": self.name,
             "description": self.description,
-            "type": self.type
+            "type": self.type,
         }
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> "Node":
         """辞書から復元"""
@@ -37,15 +37,17 @@ class Node:
 
 class Edge:
     """有向エッジを表現するクラス"""
-    
-    def __init__(self, from_node: str, to_node: str, name: str, description: str = "", gain: int = 0):
+
+    def __init__(
+        self, from_node: str, to_node: str, name: str, description: str = "", gain: int = 0
+    ):
         self.id = str(uuid.uuid4())
         self.from_node = from_node
         self.to_node = to_node
         self.name = name
         self.description = description
         self.gain = gain
-    
+
     def to_dict(self) -> dict:
         """辞書形式に変換"""
         return {
@@ -54,18 +56,18 @@ class Edge:
             "to_node": self.to_node,
             "name": self.name,
             "description": self.description,
-            "gain": self.gain
+            "gain": self.gain,
         }
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> "Edge":
         """辞書から復元"""
         edge = cls(
-            data["from_node"], 
-            data["to_node"], 
-            data["name"], 
-            data.get("description", ""), 
-            data.get("gain", 0)
+            data["from_node"],
+            data["to_node"],
+            data["name"],
+            data.get("description", ""),
+            data.get("gain", 0),
         )
         edge.id = data["id"]
         return edge
@@ -73,14 +75,14 @@ class Edge:
 
 class Relation:
     """無向関係（対立など）を表現するクラス"""
-    
+
     def __init__(self, node_a: str, node_b: str, description: str = ""):
         self.id = str(uuid.uuid4())
         self.node_a = node_a
         self.node_b = node_b
         self.type = "conflict"
         self.description = description
-    
+
     def to_dict(self) -> dict:
         """辞書形式に変換"""
         return {
@@ -88,9 +90,9 @@ class Relation:
             "node_a": self.node_a,
             "node_b": self.node_b,
             "type": self.type,
-            "description": self.description
+            "description": self.description,
         }
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> "Relation":
         """辞書から復元"""
@@ -102,74 +104,74 @@ class Relation:
 
 class GraphData:
     """グラフ全体のデータを管理するクラス"""
-    
+
     def __init__(self, name: str, description: str = ""):
         self.id = str(uuid.uuid4())
         self.name = name
         self.description = description
-        self.nodes: Dict[str, Node] = {}
-        self.edges: List[Edge] = []
-        self.relations: List[Relation] = []
-    
+        self.nodes: dict[str, Node] = {}
+        self.edges: list[Edge] = []
+        self.relations: list[Relation] = []
+
     def add_node(self, node: Node) -> None:
         """ノードを追加"""
         self.nodes[node.id] = node
-    
+
     def add_edge(self, edge: Edge) -> None:
         """エッジを追加"""
         if edge.from_node not in self.nodes or edge.to_node not in self.nodes:
             raise ValueError("エッジの始点または終点のノードが存在しません")
         self.edges.append(edge)
-    
+
     def add_relation(self, relation: Relation) -> None:
         """関係を追加"""
         if relation.node_a not in self.nodes or relation.node_b not in self.nodes:
             raise ValueError("関係の対象ノードが存在しません")
         self.relations.append(relation)
-    
+
     def remove_node(self, node_id: str) -> None:
         """ノードを削除（関連するエッジ・関係も削除）"""
         if node_id not in self.nodes:
             raise ValueError("指定されたノードが存在しません")
-        
+
         # ノードを削除
         del self.nodes[node_id]
-        
+
         # 関連するエッジを削除
         self.edges = [e for e in self.edges if e.from_node != node_id and e.to_node != node_id]
-        
+
         # 関連する関係を削除
         self.relations = [r for r in self.relations if r.node_a != node_id and r.node_b != node_id]
-    
+
     def remove_edge(self, edge_id: str) -> None:
         """エッジを削除"""
         self.edges = [e for e in self.edges if e.id != edge_id]
-    
+
     def remove_relation(self, relation_id: str) -> None:
         """関係を削除"""
         self.relations = [r for r in self.relations if r.id != relation_id]
-    
+
     def to_networkx(self) -> nx.DiGraph:
         """NetworkXのDiGraphに変換"""
         g = nx.DiGraph()
-        
+
         # ノードを追加
         for node in self.nodes.values():
             g.add_node(node.id, name=node.name, description=node.description, type=node.type)
-        
+
         # エッジを追加
         for edge in self.edges:
             g.add_edge(
-                edge.from_node, 
-                edge.to_node, 
+                edge.from_node,
+                edge.to_node,
                 id=edge.id,
                 name=edge.name,
                 description=edge.description,
-                gain=edge.gain
+                gain=edge.gain,
             )
-        
+
         return g
-    
+
     def to_dict(self) -> dict:
         """辞書形式に変換（JSON出力用）"""
         return {
@@ -179,71 +181,67 @@ class GraphData:
             "description": self.description,
             "nodes": {node_id: node.to_dict() for node_id, node in self.nodes.items()},
             "edges": [edge.to_dict() for edge in self.edges],
-            "relations": [relation.to_dict() for relation in self.relations]
+            "relations": [relation.to_dict() for relation in self.relations],
         }
-    
+
     @classmethod
     def from_dict(cls, data: dict) -> "GraphData":
         """辞書から復元（JSON読み込み用）"""
         graph = cls(data["name"], data.get("description", ""))
         graph.id = data["id"]
-        
+
         # ノードを復元
         for node_data in data["nodes"].values():
             graph.add_node(Node.from_dict(node_data))
-        
+
         # エッジを復元
         for edge_data in data["edges"]:
             graph.add_edge(Edge.from_dict(edge_data))
-        
+
         # 関係を復元
         for relation_data in data["relations"]:
             graph.add_relation(Relation.from_dict(relation_data))
-        
+
         return graph
 
 
-def detect_cycles_with_gain(graph: GraphData) -> List[dict]:
+def detect_cycles_with_gain(graph: GraphData) -> list[dict]:
     """
     サイクル検出とgain集計
-    
+
     Args:
         graph: 解析対象のGraphData
-        
+
     Returns:
         サイクル情報のリスト
     """
     g = graph.to_networkx()
     cycles_info = []
-    
+
     for cycle in nx.simple_cycles(g):
         gain_sum = 0
         edges_in_cycle = []
-        
+
         for i in range(len(cycle)):
             u = cycle[i]
             v = cycle[(i + 1) % len(cycle)]
             edge_data = g[u][v]
-            gain = edge_data.get('gain', 0)
+            gain = edge_data.get("gain", 0)
             gain_sum += gain
             edges_in_cycle.append((u, v, gain))
-        
-        cycles_info.append({
-            "nodes": cycle,
-            "edges": edges_in_cycle,
-            "gain_total": gain_sum
-        })
-    
+
+        cycles_info.append({"nodes": cycle, "edges": edges_in_cycle, "gain_total": gain_sum})
+
     return cycles_info
 
 
-def get_conflicts(graph: GraphData) -> List[Relation]:
+def get_conflicts(graph: GraphData) -> list[Relation]:
     """
     対立関係を抽出
-    
+
     Args:
         graph: 解析対象のGraphData
-        
+
     Returns:
         conflict関係のリスト
     """
