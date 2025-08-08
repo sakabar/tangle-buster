@@ -1,0 +1,65 @@
+[project]
+name = "tangle-buster"
+version = "0.1.0"
+description = "有向グラフ可視化・解析ツール - AirflowのDAGビューのような循環許容グラフ作成"
+authors = [
+    { name = "sakabar", email = "takafumi.sakakibara.pdx@gmail.com" }
+]
+readme = "README.md"
+requires-python = ">=3.12"
+keywords = ["graph", "visualization", "dag", "networkx", "cytoscape"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Visualization",
+]
+
+dependencies = [
+    "networkx>=3.4,<4.0",
+    "dash>=2.15.0,<3.0", 
+    "dash-cytoscape>=0.3.0,<1.0",
+    "jsonschema>=4.19.0,<5.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.4.0,<8.0",
+    "black>=23.0.0,<24.0",
+    "ruff>=0.1.0,<1.0",
+    "pytest-cov>=4.1.0,<5.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/sakabar/tangle-buster"
+Repository = "https://github.com/sakabar/tangle-buster"
+Issues = "https://github.com/sakabar/tangle-buster/issues"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.black]
+line-length = 100
+target-version = ["py312"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+select = ["E", "F", "W", "I", "N", "B", "C4", "UP"]
+ignore = ["E501"]
+
+[tool.ruff.per-file-ignores]
+"__init__.py" = ["F401"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src"]
+
+[tool.pytest.ini_options]
+minversion = "7.0"
+addopts = "-ra -q --strict-markers"
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_functions = ["test_*"]
