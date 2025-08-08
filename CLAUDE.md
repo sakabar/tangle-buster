@@ -99,6 +99,16 @@ tangle-buster/
 - **API更新**: `doc/api.md` を新API仕様に更新
 - **テスト更新**: 変更に対応するテスト追加・修正
 
+### 🔍 **REQUIRED: 品質チェック**
+**すべてのTodoタスク完了後に必ず実行してください:**
+
+```bash
+# 全品質チェック（テスト + フォーマット + リント）
+uv run pytest && uv run black --check src/ main.py && uv run ruff check src/ main.py
+```
+
+このチェックが失敗した場合は、該当する問題を修正してから作業完了とすること。
+
 ## 技術スタック
 - **バックエンド**: Python 3.12, NetworkX (グラフ解析)
 - **フロントエンド**: Dash, Dash Cytoscape (可視化)
