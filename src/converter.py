@@ -251,3 +251,18 @@ def create_sample_graph() -> GraphData:
     graph.add_relation(conflict1)
 
     return graph
+
+
+def create_empty_graph() -> GraphData:
+    """
+    空のグラフを作成（ノード、エッジ、関係なし）
+
+    Returns:
+        空のGraphData
+    """
+    from datetime import datetime
+
+    timestamp = datetime.now().strftime("%H%M%S")
+    graph = GraphData(f"新規グラフ_{timestamp}", "")
+
+    return graph

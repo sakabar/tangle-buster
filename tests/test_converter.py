@@ -4,42 +4,42 @@
 GraphDataとCytoscape elements間の変換テスト
 """
 
-import pytest
 from typing import Any
 
-from src.core import Node, Edge, Relation, GraphData
 from src.converter import (
-    graph_to_cytoscape_elements,
+    create_empty_graph,
+    create_sample_graph,
     cytoscape_elements_to_graph,
     get_cytoscape_stylesheet,
-    create_sample_graph,
+    graph_to_cytoscape_elements,
 )
+from src.core import Edge, GraphData, Node, Relation
 
 
 class TestGraphToCytoscape:
     """GraphData → Cytoscape elements変換のテスト"""
-    
+
     def test_empty_graph_conversion(self):
         """空のグラフの変換テスト"""
         graph = GraphData("Empty Graph")
         elements = graph_to_cytoscape_elements(graph)
-        
+
         assert isinstance(elements, list)
         assert len(elements) == 0
-    
+
     def test_nodes_only_conversion(self):
         """ノードのみのグラフ変換テスト"""
         graph = GraphData("Nodes Only")
         node1 = Node("ノード1", "説明1", "special")
         node2 = Node("ノード2", "説明2")
-        
+
         graph.add_node(node1)
         graph.add_node(node2)
-        
+
         elements = graph_to_cytoscape_elements(graph)
-        
+
         assert len(elements) == 2
-        
+
         # ノード1の確認
         node1_elem = next(e for e in elements if e["data"]["id"] == node1.id)
         assert node1_elem["data"]["label"] == "ノード1"
@@ -47,14 +47,14 @@ class TestGraphToCytoscape:
         assert node1_elem["data"]["type"] == "special"
         assert node1_elem["classes"] == "node-special"
         assert "source" not in node1_elem["data"]  # ノードはsource/targetを持たない
-        
+
         # ノード2の確認
         node2_elem = next(e for e in elements if e["data"]["id"] == node2.id)
         assert node2_elem["data"]["label"] == "ノード2"
         assert node2_elem["data"]["description"] == "説明2"
         assert node2_elem["data"]["type"] == "normal"
         assert node2_elem["classes"] == "node-normal"
-    
+
     def test_edges_conversion(self):
         """エッジ変換のテスト"""
         graph = GraphData("Edge Test")
@@ -62,14 +62,14 @@ class TestGraphToCytoscape:
         node2 = Node("B")
         graph.add_node(node1)
         graph.add_node(node2)
-        
+
         edge = Edge(node1.id, node2.id, "テストエッジ", "エッジ説明", 10)
         graph.add_edge(edge)
-        
+
         elements = graph_to_cytoscape_elements(graph)
-        
+
         assert len(elements) == 3  # ノード2個 + エッジ1個
-        
+
         # エッジの確認
         edge_elem = next(e for e in elements if e["data"]["id"] == edge.id)
         assert edge_elem["data"]["source"] == node1.id
@@ -79,7 +79,7 @@ class TestGraphToCytoscape:
         assert edge_elem["data"]["description"] == "エッジ説明"
         assert edge_elem["data"]["type"] == "directed"
         assert edge_elem["classes"] == "edge-directed"
-    
+
     def test_relations_conversion(self):
         """関係変換のテスト"""
         graph = GraphData("Relation Test")
@@ -87,14 +87,14 @@ class TestGraphToCytoscape:
         node2 = Node("B")
         graph.add_node(node1)
         graph.add_node(node2)
-        
+
         relation = Relation(node1.id, node2.id, "対立説明")
         graph.add_relation(relation)
-        
+
         elements = graph_to_cytoscape_elements(graph)
-        
+
         assert len(elements) == 3  # ノード2個 + 関係1個
-        
+
         # 関係の確認
         relation_elem = next(e for e in elements if e["data"]["id"] == relation.id)
         assert relation_elem["data"]["source"] == node1.id
@@ -103,7 +103,7 @@ class TestGraphToCytoscape:
         assert relation_elem["data"]["description"] == "対立説明"
         assert relation_elem["data"]["type"] == "relation"
         assert relation_elem["classes"] == "edge-conflict"
-    
+
     def test_complete_graph_conversion(self):
         """ノード・エッジ・関係すべてを含むグラフの変換テスト"""
         graph = GraphData("Complete Graph")
@@ -113,41 +113,41 @@ class TestGraphToCytoscape:
         graph.add_node(node1)
         graph.add_node(node2)
         graph.add_node(node3)
-        
+
         edge1 = Edge(node1.id, node2.id, "AB", gain=5)
         edge2 = Edge(node2.id, node3.id, "BC", gain=-2)
         relation = Relation(node1.id, node3.id, "対立")
-        
+
         graph.add_edge(edge1)
         graph.add_edge(edge2)
         graph.add_relation(relation)
-        
+
         elements = graph_to_cytoscape_elements(graph)
-        
+
         assert len(elements) == 6  # ノード3個 + エッジ2個 + 関係1個
-        
+
         # 要素タイプ別のカウント
         nodes = [e for e in elements if "source" not in e["data"]]
         edges_relations = [e for e in elements if "source" in e["data"]]
-        
+
         assert len(nodes) == 3
         assert len(edges_relations) == 3
 
 
 class TestCytoscapeToGraph:
     """Cytoscape elements → GraphData変換のテスト"""
-    
+
     def test_empty_elements_conversion(self):
         """空の要素リストの変換テスト"""
         elements: list[dict[str, Any]] = []
         graph = cytoscape_elements_to_graph(elements, "Test Graph", "説明")
-        
+
         assert graph.name == "Test Graph"
         assert graph.description == "説明"
         assert len(graph.nodes) == 0
         assert len(graph.edges) == 0
         assert len(graph.relations) == 0
-    
+
     def test_nodes_only_conversion(self):
         """ノードのみの要素変換テスト"""
         elements = [
@@ -156,41 +156,36 @@ class TestCytoscapeToGraph:
                     "id": "node1",
                     "label": "テストノード1",
                     "description": "説明1",
-                    "type": "special"
+                    "type": "special",
                 },
-                "classes": "node-special"
+                "classes": "node-special",
             },
             {
-                "data": {
-                    "id": "node2",
-                    "label": "テストノード2",
-                    "description": "説明2",
-                    "type": "normal"
-                },
-                "classes": "node-normal"
-            }
+                "data": {"id": "node2", "label": "テストノード2", "description": "説明2", "type": "normal"},
+                "classes": "node-normal",
+            },
         ]
-        
+
         graph = cytoscape_elements_to_graph(elements, "Node Test")
-        
+
         assert len(graph.nodes) == 2
         assert len(graph.edges) == 0
         assert len(graph.relations) == 0
-        
+
         # ノード1の確認
         node1 = graph.nodes["node1"]
         assert node1.name == "テストノード1"
         assert node1.description == "説明1"
         assert node1.type == "special"
         assert node1.id == "node1"
-        
+
         # ノード2の確認
         node2 = graph.nodes["node2"]
         assert node2.name == "テストノード2"
         assert node2.description == "説明2"
         assert node2.type == "normal"
         assert node2.id == "node2"
-    
+
     def test_edges_conversion(self):
         """エッジ変換のテスト"""
         elements = [
@@ -204,18 +199,18 @@ class TestCytoscapeToGraph:
                     "label": "AB",
                     "gain": 5,
                     "description": "A to B",
-                    "type": "directed"
+                    "type": "directed",
                 },
-                "classes": "edge-directed"
-            }
+                "classes": "edge-directed",
+            },
         ]
-        
+
         graph = cytoscape_elements_to_graph(elements)
-        
+
         assert len(graph.nodes) == 2
         assert len(graph.edges) == 1
         assert len(graph.relations) == 0
-        
+
         edge = graph.edges[0]
         assert edge.id == "edge1"
         assert edge.from_node == "node1"
@@ -223,7 +218,7 @@ class TestCytoscapeToGraph:
         assert edge.name == "AB"
         assert edge.gain == 5
         assert edge.description == "A to B"
-    
+
     def test_relations_conversion(self):
         """関係変換のテスト"""
         elements = [
@@ -236,25 +231,25 @@ class TestCytoscapeToGraph:
                     "target": "node2",
                     "label": "conflict",
                     "description": "対立関係",
-                    "type": "relation"
+                    "type": "relation",
                 },
-                "classes": "edge-conflict"
-            }
+                "classes": "edge-conflict",
+            },
         ]
-        
+
         graph = cytoscape_elements_to_graph(elements)
-        
+
         assert len(graph.nodes) == 2
         assert len(graph.edges) == 0
         assert len(graph.relations) == 1
-        
+
         relation = graph.relations[0]
         assert relation.id == "relation1"
         assert relation.node_a == "node1"
         assert relation.node_b == "node2"
         assert relation.type == "conflict"
         assert relation.description == "対立関係"
-    
+
     def test_mixed_elements_conversion(self):
         """エッジと関係が混在する要素の変換テスト"""
         elements = [
@@ -267,7 +262,7 @@ class TestCytoscapeToGraph:
                     "source": "node1",
                     "target": "node2",
                     "type": "directed",
-                    "gain": 3
+                    "gain": 3,
                 }
             },
             {
@@ -276,17 +271,17 @@ class TestCytoscapeToGraph:
                     "source": "node2",
                     "target": "node3",
                     "type": "relation",
-                    "label": "conflict"
+                    "label": "conflict",
                 }
-            }
+            },
         ]
-        
+
         graph = cytoscape_elements_to_graph(elements)
-        
+
         assert len(graph.nodes) == 3
         assert len(graph.edges) == 1
         assert len(graph.relations) == 1
-    
+
     def test_missing_data_handling(self):
         """データが不完全な要素の変換テスト"""
         elements = [
@@ -299,29 +294,29 @@ class TestCytoscapeToGraph:
                     "type": "directed"
                     # gain, label, description未指定
                 }
-            }
+            },
         ]
-        
+
         graph = cytoscape_elements_to_graph(elements)
-        
+
         assert len(graph.nodes) == 1
         assert len(graph.edges) == 1
-        
+
         # デフォルト値での作成確認
         node = list(graph.nodes.values())[0]
         assert node.name == ""  # デフォルト
         assert node.description == ""
         assert node.type == "normal"
-        
+
         edge = graph.edges[0]
         assert edge.name == ""  # デフォルト
-        assert edge.gain == 0   # デフォルト
+        assert edge.gain == 0  # デフォルト
         assert edge.description == ""
 
 
 class TestRoundTripConversion:
     """往復変換（GraphData ⇄ Cytoscape）のテスト"""
-    
+
     def test_simple_round_trip(self):
         """シンプルなグラフの往復変換テスト"""
         # オリジナルグラフ作成
@@ -330,33 +325,33 @@ class TestRoundTripConversion:
         node2 = Node("ノード2", "説明2")
         original_graph.add_node(node1)
         original_graph.add_node(node2)
-        
+
         edge = Edge(node1.id, node2.id, "エッジ1", "エッジ説明", 7)
         original_graph.add_edge(edge)
-        
+
         relation = Relation(node1.id, node2.id, "対立")
         original_graph.add_relation(relation)
-        
+
         # GraphData → Cytoscape → GraphData
         elements = graph_to_cytoscape_elements(original_graph)
         restored_graph = cytoscape_elements_to_graph(
             elements, original_graph.name, original_graph.description
         )
-        
+
         # 検証
         assert restored_graph.name == original_graph.name
         assert restored_graph.description == original_graph.description
         assert len(restored_graph.nodes) == len(original_graph.nodes)
         assert len(restored_graph.edges) == len(original_graph.edges)
         assert len(restored_graph.relations) == len(original_graph.relations)
-        
+
         # ノードの詳細比較（IDベースで比較）
         for node_id, original_node in original_graph.nodes.items():
             restored_node = restored_graph.nodes[node_id]
             assert restored_node.name == original_node.name
             assert restored_node.description == original_node.description
             assert restored_node.type == original_node.type
-        
+
         # エッジの詳細比較
         original_edge = original_graph.edges[0]
         restored_edge = restored_graph.edges[0]
@@ -364,7 +359,7 @@ class TestRoundTripConversion:
         assert restored_edge.to_node == original_edge.to_node
         assert restored_edge.name == original_edge.name
         assert restored_edge.gain == original_edge.gain
-        
+
         # 関係の詳細比較
         original_relation = original_graph.relations[0]
         restored_relation = restored_graph.relations[0]
@@ -375,14 +370,14 @@ class TestRoundTripConversion:
 
 class TestStylesheet:
     """スタイルシート生成のテスト"""
-    
+
     def test_stylesheet_generation(self):
         """スタイルシート生成のテスト"""
         stylesheet = get_cytoscape_stylesheet()
-        
+
         assert isinstance(stylesheet, list)
         assert len(stylesheet) > 0
-        
+
         # 基本的なセレクタの存在確認
         selectors = [style["selector"] for style in stylesheet]
         assert "node" in selectors
@@ -390,11 +385,11 @@ class TestStylesheet:
         assert ".edge-directed" in selectors
         assert ".edge-conflict" in selectors
         assert ":selected" in selectors
-    
+
     def test_stylesheet_structure(self):
         """スタイルシート構造のテスト"""
         stylesheet = get_cytoscape_stylesheet()
-        
+
         for style in stylesheet:
             assert "selector" in style
             assert "style" in style
@@ -403,43 +398,75 @@ class TestStylesheet:
 
 class TestSampleGraph:
     """サンプルグラフ作成のテスト"""
-    
+
     def test_sample_graph_creation(self):
         """サンプルグラフ作成のテスト"""
         graph = create_sample_graph()
-        
+
         assert isinstance(graph, GraphData)
         assert graph.name == "Sample Graph"
         assert graph.description == "テスト用のサンプルグラフ"
         assert len(graph.nodes) > 0
         assert len(graph.edges) > 0
         assert len(graph.relations) > 0
-    
+
     def test_sample_graph_validity(self):
         """サンプルグラフの有効性テスト"""
         graph = create_sample_graph()
-        
+
         # すべてのエッジが有効なノードを参照していることを確認
         node_ids = set(graph.nodes.keys())
         for edge in graph.edges:
             assert edge.from_node in node_ids
             assert edge.to_node in node_ids
-        
+
         # すべての関係が有効なノードを参照していることを確認
         for relation in graph.relations:
             assert relation.node_a in node_ids
             assert relation.node_b in node_ids
-    
+
     def test_sample_graph_cytoscape_conversion(self):
         """サンプルグラフのCytoscape変換テスト"""
         graph = create_sample_graph()
         elements = graph_to_cytoscape_elements(graph)
-        
+
         assert len(elements) > 0
-        
+
         # ノードとエッジ/関係が適切に含まれているか確認
         nodes = [e for e in elements if "source" not in e["data"]]
         edges_relations = [e for e in elements if "source" in e["data"]]
-        
+
         assert len(nodes) == len(graph.nodes)
         assert len(edges_relations) == len(graph.edges) + len(graph.relations)
+
+
+class TestEmptyGraphFeatures:
+    """空グラフ作成機能のテスト"""
+
+    def test_create_empty_graph(self):
+        """空グラフ作成のテスト"""
+        graph = create_empty_graph()
+
+        # 基本属性の確認
+        assert isinstance(graph, GraphData)
+        assert isinstance(graph.name, str)
+        assert graph.name.startswith("新規グラフ_")
+        assert graph.description == ""
+
+        # 空であることを確認
+        assert len(graph.nodes) == 0
+        assert len(graph.edges) == 0
+        assert len(graph.relations) == 0
+
+        # IDが適切に設定されていることを確認
+        assert isinstance(graph.id, str)
+        assert len(graph.id) > 0
+
+    def test_create_empty_graph_cytoscape_conversion(self):
+        """空グラフのCytoscape変換テスト"""
+        graph = create_empty_graph()
+        elements = graph_to_cytoscape_elements(graph)
+
+        # 空のelementsが返されることを確認
+        assert isinstance(elements, list)
+        assert len(elements) == 0

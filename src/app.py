@@ -13,6 +13,7 @@ import dash_cytoscape as cyto
 from dash import Input, Output, callback, dcc, html
 
 from .converter import (
+    create_empty_graph,
     create_sample_graph,
     get_cytoscape_stylesheet,
     graph_to_cytoscape_elements,
@@ -751,11 +752,8 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
             return elements, dash.no_update, dash.no_update
 
     elif trigger_id == "new-graph-btn" and new_clicks:
-        # 新規グラフ作成
-        from .converter import create_sample_graph
-
-        new_graph = create_sample_graph()
-        new_graph.name = f"新規グラフ_{datetime.now().strftime('%H%M%S')}"
+        # 新規グラフ作成（空のNode）
+        new_graph = create_empty_graph()
 
         # 一意なキーを生成
         new_key = f"new_{int(datetime.now().timestamp())}"
@@ -773,9 +771,18 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
         return elements, options, new_key
 
     elif trigger_id == "save-graph-btn" and save_clicks:
-        # 現在のグラフを保存
-        saved_path = save_graph_to_file(current_graph)
-        print(f"グラフを保存しました: {saved_path}")
+        # サンプルを除く全グラフを保存
+        saved_count = 0
+        for key, graph in available_graphs.items():
+            if key != "sample":  # サンプルグラフは除外
+                saved_path = save_graph_to_file(graph)
+                print(f"グラフを保存しました: {saved_path}")
+                saved_count += 1
+
+        if saved_count == 0:
+            print("保存対象のグラフがありません（サンプル以外）")
+        else:
+            print(f"{saved_count}個のグラフを保存しました")
 
         # 保存後、利用可能グラフリストを更新
         available_graphs = load_all_graphs_from_directory("output")
