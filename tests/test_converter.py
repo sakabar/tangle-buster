@@ -78,7 +78,7 @@ class TestGraphToCytoscape:
         assert edge_elem["data"]["gain"] == 10
         assert edge_elem["data"]["description"] == "エッジ説明"
         assert edge_elem["data"]["type"] == "directed"
-        assert edge_elem["classes"] == "edge-directed"
+        assert edge_elem["classes"] == "edge-directed edge-gain-positive"
 
     def test_relations_conversion(self):
         """関係変換のテスト"""
@@ -470,3 +470,121 @@ class TestEmptyGraphFeatures:
         # 空のelementsが返されることを確認
         assert isinstance(elements, list)
         assert len(elements) == 0
+
+
+class TestEdgeGainColoring:
+    """エッジのgain値による色分け機能のテスト"""
+
+    def test_gain_zero_edge_class(self):
+        """gain=0のエッジクラステスト"""
+        graph = GraphData("Gain Zero Test")
+        node1 = Node("A")
+        node2 = Node("B")
+        graph.add_node(node1)
+        graph.add_node(node2)
+
+        edge = Edge(node1.id, node2.id, "Zero Edge", "gain=0のエッジ", 0)
+        graph.add_edge(edge)
+
+        elements = graph_to_cytoscape_elements(graph)
+        edge_elem = next(e for e in elements if e["data"]["id"] == edge.id)
+
+        assert edge_elem["classes"] == "edge-directed edge-gain-zero"
+
+    def test_gain_positive_edge_class(self):
+        """gain>0のエッジクラステスト"""
+        graph = GraphData("Gain Positive Test")
+        node1 = Node("A")
+        node2 = Node("B")
+        graph.add_node(node1)
+        graph.add_node(node2)
+
+        edge = Edge(node1.id, node2.id, "Positive Edge", "gain>0のエッジ", 5)
+        graph.add_edge(edge)
+
+        elements = graph_to_cytoscape_elements(graph)
+        edge_elem = next(e for e in elements if e["data"]["id"] == edge.id)
+
+        assert edge_elem["classes"] == "edge-directed edge-gain-positive"
+
+    def test_gain_negative_edge_class(self):
+        """gain<0のエッジクラステスト"""
+        graph = GraphData("Gain Negative Test")
+        node1 = Node("A")
+        node2 = Node("B")
+        graph.add_node(node1)
+        graph.add_node(node2)
+
+        edge = Edge(node1.id, node2.id, "Negative Edge", "gain<0のエッジ", -3)
+        graph.add_edge(edge)
+
+        elements = graph_to_cytoscape_elements(graph)
+        edge_elem = next(e for e in elements if e["data"]["id"] == edge.id)
+
+        assert edge_elem["classes"] == "edge-directed edge-gain-negative"
+
+    def test_mixed_gain_edges(self):
+        """異なるgain値のエッジが混在する場合のテスト"""
+        graph = GraphData("Mixed Gain Test")
+        node1 = Node("A")
+        node2 = Node("B")
+        node3 = Node("C")
+        node4 = Node("D")
+
+        graph.add_node(node1)
+        graph.add_node(node2)
+        graph.add_node(node3)
+        graph.add_node(node4)
+
+        edge_zero = Edge(node1.id, node2.id, "Zero", gain=0)
+        edge_positive = Edge(node2.id, node3.id, "Positive", gain=10)
+        edge_negative = Edge(node3.id, node4.id, "Negative", gain=-5)
+
+        graph.add_edge(edge_zero)
+        graph.add_edge(edge_positive)
+        graph.add_edge(edge_negative)
+
+        elements = graph_to_cytoscape_elements(graph)
+
+        # gain=0のエッジ
+        zero_elem = next(e for e in elements if e["data"]["id"] == edge_zero.id)
+        assert zero_elem["classes"] == "edge-directed edge-gain-zero"
+
+        # gain>0のエッジ
+        positive_elem = next(e for e in elements if e["data"]["id"] == edge_positive.id)
+        assert positive_elem["classes"] == "edge-directed edge-gain-positive"
+
+        # gain<0のエッジ
+        negative_elem = next(e for e in elements if e["data"]["id"] == edge_negative.id)
+        assert negative_elem["classes"] == "edge-directed edge-gain-negative"
+
+    def test_gain_color_stylesheet(self):
+        """gain色分けスタイルシートのテスト"""
+        stylesheet = get_cytoscape_stylesheet()
+
+        # gain値別のセレクタが含まれているか確認
+        selectors = [style["selector"] for style in stylesheet]
+
+        assert ".edge-gain-zero" in selectors
+        assert ".edge-gain-positive" in selectors
+        assert ".edge-gain-negative" in selectors
+
+        # 各スタイルの色設定を確認
+        zero_style = next(s for s in stylesheet if s["selector"] == ".edge-gain-zero")
+        positive_style = next(s for s in stylesheet if s["selector"] == ".edge-gain-positive")
+        negative_style = next(s for s in stylesheet if s["selector"] == ".edge-gain-negative")
+
+        # 黒色（zero）
+        assert zero_style["style"]["line-color"] == "#2c3e50"
+        assert zero_style["style"]["target-arrow-color"] == "#2c3e50"
+        assert zero_style["style"]["color"] == "#2c3e50"
+
+        # 緑色（positive）
+        assert positive_style["style"]["line-color"] == "#27ae60"
+        assert positive_style["style"]["target-arrow-color"] == "#27ae60"
+        assert positive_style["style"]["color"] == "#27ae60"
+
+        # 赤色（negative）
+        assert negative_style["style"]["line-color"] == "#e74c3c"
+        assert negative_style["style"]["target-arrow-color"] == "#e74c3c"
+        assert negative_style["style"]["color"] == "#e74c3c"

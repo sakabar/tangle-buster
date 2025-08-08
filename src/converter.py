@@ -37,6 +37,13 @@ def graph_to_cytoscape_elements(graph: GraphData) -> list[dict[str, Any]]:
 
     # エッジ要素を追加（有向）
     for edge in graph.edges:
+        # gain値に応じてクラスを決定
+        gain_class = "edge-gain-zero"
+        if edge.gain > 0:
+            gain_class = "edge-gain-positive"
+        elif edge.gain < 0:
+            gain_class = "edge-gain-negative"
+
         elements.append(
             {
                 "data": {
@@ -48,7 +55,7 @@ def graph_to_cytoscape_elements(graph: GraphData) -> list[dict[str, Any]]:
                     "description": edge.description,
                     "type": "directed",
                 },
-                "classes": "edge-directed",
+                "classes": f"edge-directed {gain_class}",
             }
         )
 
@@ -174,14 +181,38 @@ def get_cytoscape_stylesheet() -> list[dict[str, Any]]:
                 "text-margin-y": "-10px",
             },
         },
-        # 有向エッジスタイル
+        # 有向エッジの基本スタイル
         {
             "selector": ".edge-directed",
             "style": {
                 "target-arrow-shape": "triangle",
+                "content": "data(gain)",
+            },
+        },
+        # gain = 0 のエッジスタイル（黒）
+        {
+            "selector": ".edge-gain-zero",
+            "style": {
+                "target-arrow-color": "#2c3e50",
+                "line-color": "#2c3e50",
+                "color": "#2c3e50",
+            },
+        },
+        # gain > 0 のエッジスタイル（緑）
+        {
+            "selector": ".edge-gain-positive",
+            "style": {
+                "target-arrow-color": "#27ae60",
+                "line-color": "#27ae60",
+                "color": "#27ae60",
+            },
+        },
+        # gain < 0 のエッジスタイル（赤）
+        {
+            "selector": ".edge-gain-negative",
+            "style": {
                 "target-arrow-color": "#e74c3c",
                 "line-color": "#e74c3c",
-                "content": "data(gain)",
                 "color": "#e74c3c",
             },
         },
