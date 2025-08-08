@@ -84,17 +84,17 @@ tests/
 #### コード品質管理
 
 ```bash
-# コード整形（Black）
-uv run black src/ main.py
+# フォーマット
+uv run black src/ tests/ main.py
 
-# リント・品質チェック（Ruff）
-uv run ruff check src/ main.py
+# リント
+uv run ruff check src/ tests/ main.py
 
 # 自動修正付きリント
-uv run ruff check --fix src/ main.py
+uv run ruff check --fix src/ tests/ main.py
 
-# 全品質チェック（テスト + リント + フォーマット）
-uv run pytest && uv run black --check src/ main.py && uv run ruff check src/ main.py
+# 全品質チェック
+uv run pytest && uv run black src/ tests/ main.py && uv run ruff check --fix src/ tests/ main.py
 ```
 
 #### アプリケーション実行

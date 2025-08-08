@@ -217,34 +217,6 @@ app.layout = html.Div(
                 "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
             },
         ),
-        # メインのグラフ表示エリア
-        html.Div(
-            [
-                cyto.Cytoscape(
-                    id="cytoscape-graph",
-                    elements=graph_to_cytoscape_elements(current_graph),
-                    stylesheet=get_cytoscape_stylesheet(),
-                    layout={"name": "dagre", "spacingFactor": 1.5},
-                    style={
-                        "width": "100%",
-                        "height": "600px",
-                        "border": "1px solid #ddd",
-                        "borderRadius": "5px",
-                    },
-                    responsive=True,
-                    boxSelectionEnabled=True,
-                    userPanningEnabled=True,
-                    userZoomingEnabled=True,
-                )
-            ],
-            style={
-                "margin": "20px",
-                "background": "white",
-                "borderRadius": "10px",
-                "padding": "10px",
-                "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
-            },
-        ),
         # 編集パネル
         html.Div(
             [
@@ -370,6 +342,34 @@ app.layout = html.Div(
                 ),
             ],
             style={"display": "flex", "gap": "20px", "margin": "20px"},
+        ),
+        # メインのグラフ表示エリア
+        html.Div(
+            [
+                cyto.Cytoscape(
+                    id="cytoscape-graph",
+                    elements=graph_to_cytoscape_elements(current_graph),
+                    stylesheet=get_cytoscape_stylesheet(),
+                    layout={"name": "dagre", "spacingFactor": 1.5},
+                    style={
+                        "width": "100%",
+                        "height": "600px",
+                        "border": "1px solid #ddd",
+                        "borderRadius": "5px",
+                    },
+                    responsive=True,
+                    boxSelectionEnabled=True,
+                    userPanningEnabled=True,
+                    userZoomingEnabled=True,
+                )
+            ],
+            style={
+                "margin": "20px",
+                "background": "white",
+                "borderRadius": "10px",
+                "padding": "10px",
+                "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
+            },
         ),
         # 非表示の要素（データ保存用・ダウンロード用）
         dcc.Store(id="graph-data-store"),
