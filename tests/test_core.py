@@ -235,6 +235,49 @@ class TestGraphData:
         with pytest.raises(ValueError, match="エッジの始点または終点のノードが存在しません"):
             graph.add_edge(edge)
 
+    def test_add_duplicate_edge(self):
+        """重複エッジ追加の制限テスト"""
+        graph = GraphData("テストグラフ")
+        node1 = Node("ノード1")
+        node2 = Node("ノード2")
+        graph.add_node(node1)
+        graph.add_node(node2)
+
+        # 最初のエッジを追加
+        edge1 = Edge(node1.id, node2.id, "エッジ1")
+        graph.add_edge(edge1)
+
+        # 同じ方向の重複エッジを追加しようとする
+        edge2 = Edge(node1.id, node2.id, "エッジ2")
+
+        with pytest.raises(ValueError, match="同じノード間に既にエッジが存在します"):
+            graph.add_edge(edge2)
+
+        # エッジが1つだけ追加されていることを確認
+        assert len(graph.edges) == 1
+        assert graph.edges[0] == edge1
+
+    def test_add_reverse_edge_allowed(self):
+        """逆方向エッジの追加は許可されることをテスト"""
+        graph = GraphData("テストグラフ")
+        node1 = Node("ノード1")
+        node2 = Node("ノード2")
+        graph.add_node(node1)
+        graph.add_node(node2)
+
+        # A -> B のエッジを追加
+        edge1 = Edge(node1.id, node2.id, "エッジ1")
+        graph.add_edge(edge1)
+
+        # B -> A のエッジ（逆方向）を追加
+        edge2 = Edge(node2.id, node1.id, "エッジ2")
+        graph.add_edge(edge2)
+
+        # 両方のエッジが追加されていることを確認
+        assert len(graph.edges) == 2
+        assert edge1 in graph.edges
+        assert edge2 in graph.edges
+
     def test_add_relation_valid(self):
         """有効な関係追加のテスト"""
         graph = GraphData("テストグラフ")

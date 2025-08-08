@@ -123,6 +123,12 @@ class GraphData:
         """エッジを追加"""
         if edge.from_node not in self.nodes or edge.to_node not in self.nodes:
             raise ValueError("エッジの始点または終点のノードが存在しません")
+
+        # 重複エッジをチェック
+        for existing_edge in self.edges:
+            if existing_edge.from_node == edge.from_node and existing_edge.to_node == edge.to_node:
+                raise ValueError("同じノード間に既にエッジが存在します")
+
         self.edges.append(edge)
 
     def add_relation(self, relation: Relation) -> None:

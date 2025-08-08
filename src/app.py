@@ -367,14 +367,20 @@ def add_edge(n_clicks, from_node, to_node, name, gain, elements):
     if from_node == to_node:
         return dash.no_update, dash.no_update, dash.no_update
 
-    # グローバルグラフに追加
-    new_edge = Edge(from_node, to_node, name or "", "", gain or 0)
-    current_graph.add_edge(new_edge)
+    try:
+        # グローバルグラフに追加
+        new_edge = Edge(from_node, to_node, name or "", "", gain or 0)
+        current_graph.add_edge(new_edge)
 
-    # 新しいelementsを生成
-    updated_elements = graph_to_cytoscape_elements(current_graph)
+        # 新しいelementsを生成
+        updated_elements = graph_to_cytoscape_elements(current_graph)
 
-    return updated_elements, "", 0
+        return updated_elements, "", 0
+
+    except ValueError as e:
+        # 重複エッジなどのエラーの場合、何も変更せず入力もクリアしない
+        print(f"エッジ追加エラー: {e}")
+        return dash.no_update, dash.no_update, dash.no_update
 
 
 # 削除機能
