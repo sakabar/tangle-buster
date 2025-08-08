@@ -154,6 +154,22 @@ def create_edit_panel():
                         placeholder="開始ノード",
                         style={"marginBottom": "10px"},
                     ),
+                    html.Div(
+                        [
+                            html.Button(
+                                "⇄ 入れ換え",
+                                id="swap-edge-nodes-btn",
+                                style={
+                                    **BUTTON_STYLES["small"],
+                                    **BUTTON_STYLES["secondary"],
+                                    "marginBottom": "10px",
+                                    "fontSize": "0.9rem",
+                                    "padding": "5px 15px",
+                                },
+                            ),
+                        ],
+                        style={"textAlign": "left", "marginBottom": "5px"},
+                    ),
                     dcc.Dropdown(
                         id="edge-to-dropdown",
                         placeholder="終了ノード",

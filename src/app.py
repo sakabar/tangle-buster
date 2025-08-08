@@ -390,6 +390,28 @@ def add_node(n_clicks, name, description, elements):
     return updated_elements, "", "", True
 
 
+# エッジのfrom/to入れ換え機能
+@callback(
+    [
+        Output("edge-from-dropdown", "value", allow_duplicate=True),
+        Output("edge-to-dropdown", "value", allow_duplicate=True),
+    ],
+    Input("swap-edge-nodes-btn", "n_clicks"),
+    [
+        State("edge-from-dropdown", "value"),
+        State("edge-to-dropdown", "value"),
+    ],
+    prevent_initial_call=True,
+)
+def swap_edge_nodes(n_clicks, from_value, to_value):
+    """エッジのfromとtoを入れ換え"""
+    if not n_clicks:
+        return dash.no_update, dash.no_update
+
+    # from と to の値を入れ換え
+    return to_value, from_value
+
+
 # エッジ追加機能
 @callback(
     [
