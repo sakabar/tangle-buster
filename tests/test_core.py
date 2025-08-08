@@ -4,25 +4,24 @@
 Node, Edge, Relation, GraphData の単体テスト
 """
 
-import pytest
-import uuid
 import json
 import os
 import tempfile
-import time
+import uuid
+
+import pytest
 
 from src.core import (
-    Node,
     Edge,
-    Relation,
     GraphData,
+    Node,
+    Relation,
     detect_cycles_with_gain,
     get_conflicts,
-    save_graph_to_file,
+    load_all_graphs_from_directory,
     load_graph_from_file,
-    load_all_graphs_from_directory
+    save_graph_to_file,
 )
-import uuid7
 
 
 class TestNode:
@@ -469,6 +468,7 @@ class TestAnalysisFunctions:
         conflicts = get_conflicts(graph)
         assert len(conflicts) == 0
 
+
 class TestFileOperations:
     """ファイル保存・読み込み機能のテスト"""
 
@@ -490,7 +490,7 @@ class TestFileOperations:
             # ファイルに保存
             saved_path = save_graph_to_file(graph, temp_dir)
             assert os.path.exists(saved_path)
-            assert saved_path.endswith('.json')
+            assert saved_path.endswith(".json")
 
             # ファイルから読み込み
             loaded_graph = load_graph_from_file(saved_path)
@@ -547,7 +547,7 @@ class TestFileOperations:
             saved_path = save_graph_to_file(graph, temp_dir)
 
             # JSONとして読み込める
-            with open(saved_path, 'r', encoding='utf-8') as f:
+            with open(saved_path, encoding="utf-8") as f:
                 data = json.load(f)
 
             # スキーマバージョンが含まれている
@@ -560,3 +560,21 @@ class TestFileOperations:
             assert "nodes" in data
             assert "edges" in data
             assert "relations" in data
+
+    def test_save_graph_id_matches_filename(self):
+        """グラフIDとファイル名のIDが一致することをテスト"""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            graph = GraphData("IDテスト")
+            saved_path = save_graph_to_file(graph, temp_dir)
+
+            # ファイル名からIDを取得
+            filename = os.path.basename(saved_path)
+            filename_id = filename.replace(".json", "")
+
+            # JSONファイルからIDを取得
+            with open(saved_path, encoding="utf-8") as f:
+                data = json.load(f)
+            json_id = data["id"]
+
+            # IDが一致することを確認
+            assert filename_id == json_id, f"ファイル名ID: {filename_id}, JSON内ID: {json_id}"

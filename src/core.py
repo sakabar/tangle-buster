@@ -264,8 +264,8 @@ def save_graph_to_file(graph: GraphData, output_dir: str = "output") -> str:
     # ディレクトリが存在しない場合は作成
     os.makedirs(output_dir, exist_ok=True)
 
-    # ファイル名にUUID v7を使用
-    filename = f"{str(uuid7.create())}.json"
+    # ファイル名にグラフのIDを使用
+    filename = f"{graph.id}.json"
     filepath = os.path.join(output_dir, filename)
 
     # JSONファイルに保存

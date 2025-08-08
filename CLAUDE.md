@@ -45,13 +45,13 @@ t_wada氏のスタイルです。
 
 ```bash
 # フォーマット
-uv run black src/ main.py
+uv run black src/ tests/ main.py
 
 # リント
-uv run ruff check src/ main.py
+uv run ruff check src/ tests/ main.py
 
 # 全品質チェック
-uv run pytest && uv run black --check src/ main.py && uv run ruff check src/ main.py
+uv run pytest && uv run black src/ tests/ main.py && uv run ruff check --fix src/ tests/ main.py
 ```
 
 ### アプリケーション実行
