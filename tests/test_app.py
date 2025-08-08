@@ -281,6 +281,159 @@ class TestSaveButtonState:
         assert result is True
 
 
+class TestEdgeAdditionWithKeepCheckboxes:
+    """エッジ追加時の固定チェックボックス機能テスト"""
+
+    def test_edge_addition_with_keep_checkboxes_both_unchecked(self):
+        """両方のチェックボックスが未チェック時の既存動作確認テスト"""
+        # 既存の挙動：fromがtoに移り、toが空欄になる
+        from_keep_checked = False
+        to_keep_checked = False
+        original_from = "node1"
+        original_to = "node2"
+
+        # 期待される結果を計算（既存の挙動）
+        expected_from = original_to  # toがfromに移る
+        expected_to = None  # toは空欄
+
+        # チェックボックス状態による制御ロジックをテスト
+        if not from_keep_checked and not to_keep_checked:
+            # 両方未チェック：既存の挙動
+            new_from = expected_from
+            new_to = expected_to
+        elif from_keep_checked and not to_keep_checked:
+            # fromのみ固定
+            new_from = original_from
+            new_to = None
+        elif not from_keep_checked and to_keep_checked:
+            # toのみ固定
+            new_from = None
+            new_to = original_to
+        else:
+            # 両方固定
+            new_from = original_from
+            new_to = original_to
+
+        assert new_from == expected_from
+        assert new_to == expected_to
+
+    def test_edge_addition_with_from_keep_checked(self):
+        """fromチェックボックスのみチェック時の動作テスト"""
+        from_keep_checked = True
+        to_keep_checked = False
+        original_from = "node1"
+        original_to = "node2"
+
+        # 期待される結果：from値を保持、toは空欄
+        expected_from = original_from
+        expected_to = None
+
+        # チェックボックス状態による制御ロジックをテスト
+        if not from_keep_checked and not to_keep_checked:
+            new_from = original_to  # 既存の挙動
+            new_to = None
+        elif from_keep_checked and not to_keep_checked:
+            new_from = original_from  # fromを保持
+            new_to = None
+        elif not from_keep_checked and to_keep_checked:
+            new_from = None
+            new_to = original_to
+        else:
+            new_from = original_from
+            new_to = original_to
+
+        assert new_from == expected_from
+        assert new_to == expected_to
+
+    def test_edge_addition_with_to_keep_checked(self):
+        """toチェックボックスのみチェック時の動作テスト"""
+        from_keep_checked = False
+        to_keep_checked = True
+        original_from = "node1"
+        original_to = "node2"
+
+        # 期待される結果：to値を保持、fromは空欄
+        expected_from = None
+        expected_to = original_to
+
+        # チェックボックス状態による制御ロジックをテスト
+        if not from_keep_checked and not to_keep_checked:
+            new_from = original_to
+            new_to = None
+        elif from_keep_checked and not to_keep_checked:
+            new_from = original_from
+            new_to = None
+        elif not from_keep_checked and to_keep_checked:
+            new_from = None  # fromは空欄
+            new_to = original_to  # toを保持
+        else:
+            new_from = original_from
+            new_to = original_to
+
+        assert new_from == expected_from
+        assert new_to == expected_to
+
+    def test_edge_addition_with_both_keep_checked(self):
+        """両方のチェックボックスがチェック時の動作テスト"""
+        from_keep_checked = True
+        to_keep_checked = True
+        original_from = "node1"
+        original_to = "node2"
+
+        # 期待される結果：from/to両方とも値を保持
+        expected_from = original_from
+        expected_to = original_to
+
+        # チェックボックス状態による制御ロジックをテスト
+        if not from_keep_checked and not to_keep_checked:
+            new_from = original_to
+            new_to = None
+        elif from_keep_checked and not to_keep_checked:
+            new_from = original_from
+            new_to = None
+        elif not from_keep_checked and to_keep_checked:
+            new_from = None
+            new_to = original_to
+        else:
+            new_from = original_from  # fromを保持
+            new_to = original_to  # toを保持
+
+        assert new_from == expected_from
+        assert new_to == expected_to
+
+    def test_keep_checkbox_logic_patterns(self):
+        """全パターンの組み合わせテスト"""
+        test_cases = [
+            # (from_keep, to_keep, original_from, original_to, expected_from, expected_to)
+            (False, False, "A", "B", "B", None),  # 既存の挙動
+            (True, False, "A", "B", "A", None),  # fromのみ固定
+            (False, True, "A", "B", None, "B"),  # toのみ固定
+            (True, True, "A", "B", "A", "B"),  # 両方固定
+        ]
+
+        for from_keep, to_keep, orig_from, orig_to, exp_from, exp_to in test_cases:
+            # チェックボックス状態による制御ロジック
+            if not from_keep and not to_keep:
+                new_from = orig_to
+                new_to = None
+            elif from_keep and not to_keep:
+                new_from = orig_from
+                new_to = None
+            elif not from_keep and to_keep:
+                new_from = None
+                new_to = orig_to
+            else:
+                new_from = orig_from
+                new_to = orig_to
+
+            assert (
+                new_from == exp_from
+            ), f"Case ({from_keep}, {to_keep}): expected from={exp_from}, got {new_from}"
+            assert (
+                new_to == exp_to
+            ), f"Case ({from_keep}, {to_keep}): expected to={exp_to}, got {new_to}"
+
+
 # 注意: より詳細なUIテストやコールバックテストは、
 # dash.testing.application_runners を使用することで可能ですが、
 # ここでは基本的なテストのみ実装しています

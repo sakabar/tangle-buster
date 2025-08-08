@@ -428,11 +428,13 @@ def swap_edge_nodes(n_clicks, from_value, to_value):
         State("edge-to-dropdown", "value"),
         State("edge-name-input", "value"),
         State("edge-gain-input", "value"),
+        State("from-keep-checkbox", "value"),
+        State("to-keep-checkbox", "value"),
         State("cytoscape-graph", "elements"),
     ],
     prevent_initial_call=True,
 )
-def add_edge(n_clicks, from_node, to_node, name, gain, elements):
+def add_edge(n_clicks, from_node, to_node, name, gain, from_keep, to_keep, elements):
     """エッジを追加"""
     if not n_clicks or not from_node or not to_node:
         return (
@@ -465,8 +467,28 @@ def add_edge(n_clicks, from_node, to_node, name, gain, elements):
         # 新しいelementsを生成
         updated_elements = graph_to_cytoscape_elements(current_graph)
 
-        # エッジ追加後：toのノードをfromに、toを空欄に
-        return updated_elements, "", 0, to_node, None, True
+        # チェックボックス状態に応じてエッジ追加後の値を決定
+        from_keep_checked = "keep" in (from_keep or [])
+        to_keep_checked = "keep" in (to_keep or [])
+
+        if not from_keep_checked and not to_keep_checked:
+            # 両方未チェック：既存の挙動（fromがtoに移り、toが空欄）
+            new_from = to_node
+            new_to = None
+        elif from_keep_checked and not to_keep_checked:
+            # fromのみ固定：from値を保持、toは空欄
+            new_from = from_node
+            new_to = None
+        elif not from_keep_checked and to_keep_checked:
+            # toのみ固定：to値を保持、fromは空欄
+            new_from = None
+            new_to = to_node
+        else:
+            # 両方固定：from/to両方とも値を保持
+            new_from = from_node
+            new_to = to_node
+
+        return updated_elements, "", 0, new_from, new_to, True
 
     except ValueError as e:
         # ノード存在エラーなどの場合、何も変更せず入力もクリアしない

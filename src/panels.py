@@ -149,10 +149,25 @@ def create_edit_panel():
             html.Div(
                 [
                     html.H4("エッジ追加"),
-                    dcc.Dropdown(
-                        id="edge-from-dropdown",
-                        placeholder="開始ノード",
-                        style={"marginBottom": "10px"},
+                    html.Div(
+                        [
+                            dcc.Checklist(
+                                id="from-keep-checkbox",
+                                options=[{"label": "固定", "value": "keep"}],
+                                value=[],
+                                style={"marginRight": "10px", "marginTop": "5px"},
+                            ),
+                            dcc.Dropdown(
+                                id="edge-from-dropdown",
+                                placeholder="開始ノード",
+                                style={"flex": "1"},
+                            ),
+                        ],
+                        style={
+                            "display": "flex",
+                            "alignItems": "flex-start",
+                            "marginBottom": "10px",
+                        },
                     ),
                     html.Div(
                         [
@@ -170,10 +185,25 @@ def create_edit_panel():
                         ],
                         style={"textAlign": "left", "marginBottom": "5px"},
                     ),
-                    dcc.Dropdown(
-                        id="edge-to-dropdown",
-                        placeholder="終了ノード",
-                        style={"marginBottom": "10px"},
+                    html.Div(
+                        [
+                            dcc.Checklist(
+                                id="to-keep-checkbox",
+                                options=[{"label": "固定", "value": "keep"}],
+                                value=[],
+                                style={"marginRight": "10px", "marginTop": "5px"},
+                            ),
+                            dcc.Dropdown(
+                                id="edge-to-dropdown",
+                                placeholder="終了ノード",
+                                style={"flex": "1"},
+                            ),
+                        ],
+                        style={
+                            "display": "flex",
+                            "alignItems": "flex-start",
+                            "marginBottom": "10px",
+                        },
                     ),
                     dcc.Input(
                         id="edge-name-input",
