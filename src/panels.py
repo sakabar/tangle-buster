@@ -67,7 +67,7 @@ def create_control_panel(available_graphs, current_graph_key):
                     dcc.Dropdown(
                         id="graph-selector",
                         options=[
-                            {"label": f"{key} ({graph.name})", "value": key}
+                            {"label": f"{graph.name} ({key})", "value": key}
                             for key, graph in available_graphs.items()
                         ],
                         value=current_graph_key,

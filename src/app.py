@@ -465,7 +465,7 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
 
         # ドロップダウンオプションを更新
         options = [
-            {"label": f"{key} ({graph.name})", "value": key}
+            {"label": f"{graph.name} ({key})", "value": key}
             for key, graph in available_graphs.items()
         ]
         elements = graph_to_cytoscape_elements(current_graph)
@@ -489,7 +489,7 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
         # 保存後、利用可能グラフリストを更新
         available_graphs = load_all_graphs_from_directory("output")
         options = [
-            {"label": f"{key} ({graph.name})", "value": key}
+            {"label": f"{graph.name} ({key})", "value": key}
             for key, graph in available_graphs.items()
         ]
 
