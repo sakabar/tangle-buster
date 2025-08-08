@@ -41,7 +41,7 @@ def create_control_panel(available_graphs, current_graph_key):
     """コントロールパネルを作成"""
     return html.Div(
         [
-            # レイアウト選択
+            # レイアウト選択とグラフ管理を同一行に配置
             html.Div(
                 [
                     html.Label("レイアウト:", style=LABEL_STYLE),
@@ -57,13 +57,7 @@ def create_control_panel(available_graphs, current_graph_key):
                         value="dagre",
                         style={"minWidth": "200px"},
                     ),
-                ],
-                style=LAYOUT_STYLES["flex_row"],
-            ),
-            # グラフ管理
-            html.Div(
-                [
-                    html.Label("グラフ選択:", style=LABEL_STYLE),
+                    html.Label("グラフ選択:", style={**LABEL_STYLE, "marginLeft": "30px"}),
                     dcc.Dropdown(
                         id="graph-selector",
                         options=[
@@ -71,7 +65,7 @@ def create_control_panel(available_graphs, current_graph_key):
                             for key, graph in available_graphs.items()
                         ],
                         value=current_graph_key,
-                        style={"minWidth": "250px"},
+                        style={"minWidth": "800px"},
                     ),
                     html.Button(
                         "新規グラフ",
@@ -84,7 +78,7 @@ def create_control_panel(available_graphs, current_graph_key):
                         style={**BUTTON_STYLES["orange"], "marginLeft": "10px"},
                     ),
                 ],
-                style={**LAYOUT_STYLES["flex_row"], "marginTop": "15px"},
+                style=LAYOUT_STYLES["flex_row"],
             ),
             # 解析・出力ボタン
             html.Div(
@@ -115,10 +109,10 @@ def create_control_panel(available_graphs, current_graph_key):
                         style=BUTTON_STYLES["warning"],
                     ),
                 ],
-                style=LAYOUT_STYLES["flex_row"],
+                style={**LAYOUT_STYLES["flex_row"], "marginTop": "15px"},
             ),
         ],
-        style={**PANEL_STYLES["base"], **LAYOUT_STYLES["flex_between"]},
+        style=PANEL_STYLES["base"],
     )
 
 
