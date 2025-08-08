@@ -93,8 +93,11 @@ uv run ruff check src/ tests/ main.py
 # 自動修正付きリント
 uv run ruff check --fix src/ tests/ main.py
 
+# 単体テスト
+uv run pytest
+
 # 全品質チェック
-uv run pytest && uv run black src/ tests/ main.py && uv run ruff check --fix src/ tests/ main.py
+uv run black src/ tests/ main.py && uv run ruff check --fix src/ tests/ main.py && uv run pytest
 ```
 
 #### アプリケーション実行

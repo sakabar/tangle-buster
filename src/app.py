@@ -447,7 +447,7 @@ def add_edge(n_clicks, from_node, to_node, name, gain, elements):
         return updated_elements, "", 0, to_node, None, True
 
     except ValueError as e:
-        # 重複エッジなどのエラーの場合、何も変更せず入力もクリアしない
+        # ノード存在エラーなどの場合、何も変更せず入力もクリアしない
         print(f"エッジ追加エラー: {e}")
         return (
             dash.no_update,

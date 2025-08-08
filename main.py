@@ -26,7 +26,7 @@ def main():
     print("⏹️  終了するには Ctrl+C を押してください")
     print("-" * 50)
 
-    run_app(debug=True, port=args.port)
+    run_app(debug=False, port=args.port)
 
 
 if __name__ == "__main__":

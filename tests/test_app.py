@@ -250,8 +250,8 @@ class TestSaveButtonState:
 
     def test_save_button_state_callback_exists(self):
         """保存ボタン状態制御コールバックが存在することをテスト"""
-        from src.app import update_save_button_state, control_save_button_state
-        
+        from src.app import control_save_button_state, update_save_button_state
+
         # コールバック関数が存在することを確認
         assert callable(update_save_button_state)
         assert callable(control_save_button_state)
@@ -259,7 +259,7 @@ class TestSaveButtonState:
     def test_save_button_disabled_when_no_changes(self):
         """変更がない場合に保存ボタンが非活性になることをテスト"""
         from src.app import update_save_button_state
-        
+
         # 保存済み状態（False）の場合、ボタンは非活性（True）
         result = update_save_button_state(False)
         assert result is True
@@ -267,7 +267,7 @@ class TestSaveButtonState:
     def test_save_button_enabled_when_has_changes(self):
         """変更がある場合に保存ボタンが活性になることをテスト"""
         from src.app import update_save_button_state
-        
+
         # 未保存状態（True）の場合、ボタンは活性（False）
         result = update_save_button_state(True)
         assert result is False
@@ -275,7 +275,7 @@ class TestSaveButtonState:
     def test_save_button_disabled_by_default(self):
         """デフォルト状態で保存ボタンが非活性であることをテスト"""
         from src.app import update_save_button_state
-        
+
         # None（初期状態）の場合、ボタンは非活性（True）
         result = update_save_button_state(None)
         assert result is True

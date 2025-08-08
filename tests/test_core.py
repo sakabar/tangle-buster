@@ -235,8 +235,8 @@ class TestGraphData:
         with pytest.raises(ValueError, match="エッジの始点または終点のノードが存在しません"):
             graph.add_edge(edge)
 
-    def test_add_duplicate_edge(self):
-        """重複エッジ追加の制限テスト"""
+    def test_add_multiple_edges(self):
+        """多重エッジ追加の許可テスト"""
         graph = GraphData("テストグラフ")
         node1 = Node("ノード1")
         node2 = Node("ノード2")
@@ -247,15 +247,14 @@ class TestGraphData:
         edge1 = Edge(node1.id, node2.id, "エッジ1")
         graph.add_edge(edge1)
 
-        # 同じ方向の重複エッジを追加しようとする
+        # 同じ方向の複数エッジを追加
         edge2 = Edge(node1.id, node2.id, "エッジ2")
+        graph.add_edge(edge2)
 
-        with pytest.raises(ValueError, match="同じノード間に既にエッジが存在します"):
-            graph.add_edge(edge2)
-
-        # エッジが1つだけ追加されていることを確認
-        assert len(graph.edges) == 1
-        assert graph.edges[0] == edge1
+        # 複数のエッジが追加されていることを確認
+        assert len(graph.edges) == 2
+        assert edge1 in graph.edges
+        assert edge2 in graph.edges
 
     def test_add_reverse_edge_allowed(self):
         """逆方向エッジの追加は許可されることをテスト"""
