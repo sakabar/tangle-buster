@@ -4,16 +4,18 @@ Tangle Buster - Core classes
 有向グラフの基本構造を定義するコアクラス群
 """
 
-import uuid
+import json
+import os
 
 import networkx as nx
+import uuid7
 
 
 class Node:
     """グラフのノード（頂点）を表現するクラス"""
 
     def __init__(self, name: str, description: str = "", type_: str = "normal"):
-        self.id = str(uuid.uuid4())
+        self.id = str(uuid7.create())
         self.name = name
         self.description = description
         self.type = type_
@@ -41,7 +43,7 @@ class Edge:
     def __init__(
         self, from_node: str, to_node: str, name: str, description: str = "", gain: int = 0
     ):
-        self.id = str(uuid.uuid4())
+        self.id = str(uuid7.create())
         self.from_node = from_node
         self.to_node = to_node
         self.name = name
@@ -77,7 +79,7 @@ class Relation:
     """無向関係（対立など）を表現するクラス"""
 
     def __init__(self, node_a: str, node_b: str, description: str = ""):
-        self.id = str(uuid.uuid4())
+        self.id = str(uuid7.create())
         self.node_a = node_a
         self.node_b = node_b
         self.type = "conflict"
@@ -106,7 +108,7 @@ class GraphData:
     """グラフ全体のデータを管理するクラス"""
 
     def __init__(self, name: str, description: str = ""):
-        self.id = str(uuid.uuid4())
+        self.id = str(uuid7.create())
         self.name = name
         self.description = description
         self.nodes: dict[str, Node] = {}
@@ -246,3 +248,73 @@ def get_conflicts(graph: GraphData) -> list[Relation]:
         conflict関係のリスト
     """
     return [r for r in graph.relations if r.type == "conflict"]
+
+
+def save_graph_to_file(graph: GraphData, output_dir: str = "output") -> str:
+    """
+    グラフをJSONファイルに保存
+
+    Args:
+        graph: 保存するGraphData
+        output_dir: 保存先ディレクトリ
+
+    Returns:
+        str: 保存されたファイルのパス
+    """
+    # ディレクトリが存在しない場合は作成
+    os.makedirs(output_dir, exist_ok=True)
+
+    # ファイル名にUUID v7を使用
+    filename = f"{str(uuid7.create())}.json"
+    filepath = os.path.join(output_dir, filename)
+
+    # JSONファイルに保存
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(graph.to_dict(), f, ensure_ascii=False, indent=2)
+
+    return filepath
+
+
+def load_graph_from_file(filepath: str) -> GraphData:
+    """
+    JSONファイルからグラフを読み込み
+
+    Args:
+        filepath: 読み込むファイルのパス
+
+    Returns:
+        GraphData: 復元されたグラフ
+    """
+    with open(filepath, encoding="utf-8") as f:
+        data = json.load(f)
+
+    return GraphData.from_dict(data)
+
+
+def load_all_graphs_from_directory(output_dir: str = "output") -> dict[str, GraphData]:
+    """
+    指定ディレクトリからすべてのグラフファイルを読み込み
+
+    Args:
+        output_dir: 読み込み元ディレクトリ
+
+    Returns:
+        dict[str, GraphData]: ファイル名をキーとしたグラフの辞書
+    """
+    graphs = {}
+
+    # ディレクトリが存在しない場合は空の辞書を返す
+    if not os.path.exists(output_dir):
+        return graphs
+
+    # .jsonファイルをすべて読み込み
+    for filename in os.listdir(output_dir):
+        if filename.endswith(".json"):
+            filepath = os.path.join(output_dir, filename)
+            try:
+                graph = load_graph_from_file(filepath)
+                graphs[filename] = graph
+            except Exception as e:
+                print(f"グラフファイル {filename} の読み込みに失敗しました: {e}")
+
+    return graphs

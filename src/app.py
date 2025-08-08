@@ -17,13 +17,29 @@ from .converter import (
     get_cytoscape_stylesheet,
     graph_to_cytoscape_elements,
 )
-from .core import Edge, Node, detect_cycles_with_gain, get_conflicts
+from .core import (
+    Edge,
+    Node,
+    detect_cycles_with_gain,
+    get_conflicts,
+    load_all_graphs_from_directory,
+    save_graph_to_file,
+)
 
 # Cytoscapeの追加レイアウトを読み込み
 cyto.load_extra_layouts()
 
 # グローバル変数（セッション管理は後で改善）
-current_graph = create_sample_graph()
+available_graphs = load_all_graphs_from_directory("output")
+if not available_graphs:
+    # 既存グラフがない場合はサンプルグラフを作成
+    current_graph = create_sample_graph()
+    available_graphs = {"sample": current_graph}
+    current_graph_key = "sample"
+else:
+    # 最初に見つかったグラフを現在のグラフとして設定
+    current_graph_key = list(available_graphs.keys())[0]
+    current_graph = available_graphs[current_graph_key]
 
 # Dashアプリケーションを初期化
 app = dash.Dash(__name__)
@@ -75,6 +91,54 @@ app.layout = html.Div(
                         ),
                     ],
                     style={"display": "flex", "alignItems": "center", "gap": "15px"},
+                ),
+                # グラフ管理コントロール
+                html.Div(
+                    [
+                        html.Label(
+                            "グラフ選択:",
+                            style={"fontWeight": "500", "color": "#495057", "marginRight": "10px"},
+                        ),
+                        dcc.Dropdown(
+                            id="graph-selector",
+                            options=[
+                                {"label": f"{key} ({graph.name})", "value": key}
+                                for key, graph in available_graphs.items()
+                            ],
+                            value=current_graph_key,
+                            style={"minWidth": "250px"},
+                        ),
+                        html.Button(
+                            "新規グラフ",
+                            id="new-graph-btn",
+                            style={
+                                "padding": "8px 16px",
+                                "border": "none",
+                                "borderRadius": "5px",
+                                "backgroundColor": "#28a745",
+                                "color": "white",
+                                "marginLeft": "10px",
+                            },
+                        ),
+                        html.Button(
+                            "グラフ保存",
+                            id="save-graph-btn",
+                            style={
+                                "padding": "8px 16px",
+                                "border": "none",
+                                "borderRadius": "5px",
+                                "backgroundColor": "#fd7e14",
+                                "color": "white",
+                                "marginLeft": "10px",
+                            },
+                        ),
+                    ],
+                    style={
+                        "display": "flex",
+                        "alignItems": "center",
+                        "gap": "15px",
+                        "marginTop": "15px",
+                    },
                 ),
                 html.Div(
                     [
@@ -652,6 +716,77 @@ def delete_selected(n_clicks, selected_nodes, selected_edges):
     updated_elements = graph_to_cytoscape_elements(current_graph)
 
     return updated_elements
+
+
+# グラフ選択・管理コールバック
+@callback(
+    [
+        Output("cytoscape-graph", "elements", allow_duplicate=True),
+        Output("graph-selector", "options"),
+        Output("graph-selector", "value"),
+    ],
+    [
+        Input("graph-selector", "value"),
+        Input("new-graph-btn", "n_clicks"),
+        Input("save-graph-btn", "n_clicks"),
+    ],
+    prevent_initial_call=True,
+)
+def manage_graphs(selected_graph, new_clicks, save_clicks):
+    """グラフ選択・管理機能"""
+    global current_graph, current_graph_key, available_graphs
+
+    ctx = dash.callback_context
+    if not ctx.triggered:
+        return dash.no_update, dash.no_update, dash.no_update
+
+    trigger_id = ctx.triggered[0]["prop_id"].split(".")[0]
+
+    if trigger_id == "graph-selector" and selected_graph:
+        # グラフを切り替え
+        if selected_graph in available_graphs:
+            current_graph = available_graphs[selected_graph]
+            current_graph_key = selected_graph
+            elements = graph_to_cytoscape_elements(current_graph)
+            return elements, dash.no_update, dash.no_update
+
+    elif trigger_id == "new-graph-btn" and new_clicks:
+        # 新規グラフ作成
+        from .converter import create_sample_graph
+
+        new_graph = create_sample_graph()
+        new_graph.name = f"新規グラフ_{datetime.now().strftime('%H%M%S')}"
+
+        # 一意なキーを生成
+        new_key = f"new_{int(datetime.now().timestamp())}"
+        available_graphs[new_key] = new_graph
+        current_graph = new_graph
+        current_graph_key = new_key
+
+        # ドロップダウンオプションを更新
+        options = [
+            {"label": f"{key} ({graph.name})", "value": key}
+            for key, graph in available_graphs.items()
+        ]
+        elements = graph_to_cytoscape_elements(current_graph)
+
+        return elements, options, new_key
+
+    elif trigger_id == "save-graph-btn" and save_clicks:
+        # 現在のグラフを保存
+        saved_path = save_graph_to_file(current_graph)
+        print(f"グラフを保存しました: {saved_path}")
+
+        # 保存後、利用可能グラフリストを更新
+        available_graphs = load_all_graphs_from_directory("output")
+        options = [
+            {"label": f"{key} ({graph.name})", "value": key}
+            for key, graph in available_graphs.items()
+        ]
+
+        return dash.no_update, options, dash.no_update
+
+    return dash.no_update, dash.no_update, dash.no_update
 
 
 def run_app(debug=True, port=8050):

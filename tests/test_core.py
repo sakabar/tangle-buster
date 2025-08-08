@@ -6,8 +6,23 @@ Node, Edge, Relation, GraphData の単体テスト
 
 import pytest
 import uuid
+import json
+import os
+import tempfile
+import time
 
-from src.core import Node, Edge, Relation, GraphData, detect_cycles_with_gain, get_conflicts
+from src.core import (
+    Node, 
+    Edge, 
+    Relation, 
+    GraphData, 
+    detect_cycles_with_gain, 
+    get_conflicts, 
+    save_graph_to_file,
+    load_graph_from_file,
+    load_all_graphs_from_directory
+)
+import uuid7
 
 
 class TestNode:
@@ -453,3 +468,95 @@ class TestAnalysisFunctions:
         graph = GraphData("対立なしテスト")
         conflicts = get_conflicts(graph)
         assert len(conflicts) == 0
+
+class TestFileOperations:
+    """ファイル保存・読み込み機能のテスト"""
+    
+    def test_save_and_load_graph(self):
+        """グラフ保存・読み込みテスト"""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            # テストグラフを作成
+            graph = GraphData("テストグラフ", "保存テスト用")
+            node1 = Node("ノード1")
+            node2 = Node("ノード2")
+            graph.add_node(node1)
+            graph.add_node(node2)
+            
+            edge = Edge(node1.id, node2.id, "テストエッジ", "説明", 10)
+            relation = Relation(node1.id, node2.id, "対立関係")
+            graph.add_edge(edge)
+            graph.add_relation(relation)
+            
+            # ファイルに保存
+            saved_path = save_graph_to_file(graph, temp_dir)
+            assert os.path.exists(saved_path)
+            assert saved_path.endswith('.json')
+            
+            # ファイルから読み込み
+            loaded_graph = load_graph_from_file(saved_path)
+            
+            # 内容が一致することを確認
+            assert loaded_graph.name == graph.name
+            assert loaded_graph.description == graph.description
+            assert len(loaded_graph.nodes) == len(graph.nodes)
+            assert len(loaded_graph.edges) == len(graph.edges)
+            assert len(loaded_graph.relations) == len(graph.relations)
+    
+    def test_load_all_graphs_from_directory(self):
+        """ディレクトリからの全グラフ読み込みテスト"""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            # 複数のグラフファイルを作成
+            graph1 = GraphData("グラフ1")
+            graph1.add_node(Node("ノードA"))
+            
+            graph2 = GraphData("グラフ2")
+            graph2.add_node(Node("ノードB"))
+            
+            # 保存
+            path1 = save_graph_to_file(graph1, temp_dir)
+            path2 = save_graph_to_file(graph2, temp_dir)
+            
+            # 全て読み込み
+            all_graphs = load_all_graphs_from_directory(temp_dir)
+            
+            assert len(all_graphs) == 2
+            # ファイル名をキーとして格納されている
+            filename1 = os.path.basename(path1)
+            filename2 = os.path.basename(path2)
+            assert filename1 in all_graphs
+            assert filename2 in all_graphs
+    
+    def test_load_all_graphs_empty_directory(self):
+        """空ディレクトリからの読み込みテスト"""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            all_graphs = load_all_graphs_from_directory(temp_dir)
+            assert len(all_graphs) == 0
+    
+    def test_load_all_graphs_nonexistent_directory(self):
+        """存在しないディレクトリからの読み込みテスト"""
+        all_graphs = load_all_graphs_from_directory("nonexistent_directory")
+        assert len(all_graphs) == 0
+    
+    def test_json_file_format(self):
+        """JSONファイルの形式テスト"""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            graph = GraphData("形式テスト")
+            node = Node("テストノード")
+            graph.add_node(node)
+            
+            saved_path = save_graph_to_file(graph, temp_dir)
+            
+            # JSONとして読み込める
+            with open(saved_path, 'r', encoding='utf-8') as f:
+                data = json.load(f)
+            
+            # スキーマバージョンが含まれている
+            assert "schema_version" in data
+            assert data["schema_version"] == "1.0.0"
+            
+            # 必要なフィールドが含まれている
+            assert "id" in data
+            assert "name" in data
+            assert "nodes" in data
+            assert "edges" in data
+            assert "relations" in data

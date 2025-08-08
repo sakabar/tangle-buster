@@ -13,14 +13,14 @@ AirflowのDAGビューのような方向性のある依存関係グラフを作�
 
 ### Node
 - 属性:
-  - id : UUID v4（自動発番）
+  - id : UUID v7（自動発番、時系列順序付き）
   - name : str
   - description : str
   - type : str（"normal"。将来は"if"や"loop"など追加可）
 
 ### Edge（有向）
 - 属性:
-  - id : UUID v4
+  - id : UUID v7（自動発番、時系列順序付き）
   - from_node : Node.id
   - to_node : Node.id
   - name : str
@@ -30,7 +30,7 @@ AirflowのDAGビューのような方向性のある依存関係グラフを作�
 
 ### Relation（無向）
 - 属性:
-  - id : UUID v4
+  - id : UUID v7（自動発番、時系列順序付き）
   - node_a : Node.id
   - node_b : Node.id
   - type : 現状 "conflict" のみ
@@ -60,11 +60,16 @@ AirflowのDAGビューのような方向性のある依存関係グラフを作�
 
 ---
 
-## 出力
-- JSON形式（AI渡し用、完全構造を含む）
+## 出力・永続化
+- **JSON形式**（AI渡し用、完全構造を含む）
 - JSONトップレベルに`schema_version`を含める
 - DOT形式（Graphviz可視化用）
 - UI依存しない内部構造
+- **ファイル永続化**:
+  - 作成したグラフを `output/` ディレクトリに自動保存
+  - ファイル名形式: `{uuid_v7}.json`
+  - アプリ起動時に `output/` から既存グラフを自動読み込み
+  - 複数グラフの管理・切り替え対応
 
 ---
 
@@ -202,6 +207,8 @@ tangle-buster/
 │   ├── core.py              # ✅ コアクラス（Node, Edge, Relation, GraphData）
 │   ├── converter.py         # ✅ NetworkX ↔ Cytoscape変換
 │   └── app.py              # ✅ Dash Webアプリケーション
+├── output/                  # ✅ グラフファイル保存ディレクトリ
+│   └── {uuid_v7}.json      # ✅ 永続化されたグラフファイル
 ├── doc/
 │   ├── spec.md             # ✅ この仕様書（実装完了版）
 │   └── api.md              # ✅ APIリファレンス
