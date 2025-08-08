@@ -141,17 +141,20 @@ def get_cytoscape_stylesheet() -> list[dict[str, Any]]:
         {
             "selector": "node",
             "style": {
+                "shape": "rectangle",
                 "content": "data(label)",
                 "text-valign": "center",
                 "text-halign": "center",
                 "background-color": "#3498db",
                 "color": "white",
-                "font-size": "12px",
+                "font-size": "14px",
                 "font-weight": "bold",
-                "width": "60px",
+                "width": "160px",
                 "height": "60px",
                 "border-width": "2px",
                 "border-color": "#2980b9",
+                "text-wrap": "wrap",
+                "text-max-width": "150px",
             },
         },
         # ノードタイプ別スタイル

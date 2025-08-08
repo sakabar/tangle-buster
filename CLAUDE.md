@@ -109,6 +109,8 @@ uv run pytest && uv run black --check src/ main.py && uv run ruff check src/ mai
 
 このチェックが失敗した場合は、該当する問題を修正してから作業完了とすること。
 
+また、最後に、このセッションで行ったたことを簡潔に1文程度でまとめたコミットメッセージを出力してください。
+
 ## 技術スタック
 - **バックエンド**: Python 3.12, NetworkX (グラフ解析)
 - **フロントエンド**: Dash, Dash Cytoscape (可視化)
