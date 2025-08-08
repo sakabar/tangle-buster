@@ -5,6 +5,9 @@ Tangle Buster - Main Dash Application
 """
 
 
+import json
+from datetime import datetime
+
 import dash
 import dash_cytoscape as cyto
 from dash import Input, Output, callback, dcc, html
@@ -14,7 +17,7 @@ from .converter import (
     get_cytoscape_stylesheet,
     graph_to_cytoscape_elements,
 )
-from .core import detect_cycles_with_gain, get_conflicts
+from .core import Edge, Node, detect_cycles_with_gain, get_conflicts
 
 # Cytoscapeの追加レイアウトを読み込み
 cyto.load_extra_layouts()
@@ -108,6 +111,30 @@ app.layout = html.Div(
                                 "borderRadius": "5px",
                                 "backgroundColor": "#17a2b8",
                                 "color": "white",
+                                "marginRight": "10px",
+                            },
+                        ),
+                        html.Button(
+                            "PNG出力",
+                            id="export-png-btn",
+                            style={
+                                "padding": "8px 16px",
+                                "border": "none",
+                                "borderRadius": "5px",
+                                "backgroundColor": "#28a745",
+                                "color": "white",
+                                "marginRight": "10px",
+                            },
+                        ),
+                        html.Button(
+                            "SVG出力",
+                            id="export-svg-btn",
+                            style={
+                                "padding": "8px 16px",
+                                "border": "none",
+                                "borderRadius": "5px",
+                                "backgroundColor": "#ffc107",
+                                "color": "black",
                             },
                         ),
                     ],
@@ -153,6 +180,104 @@ app.layout = html.Div(
                 "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
             },
         ),
+        # 編集パネル
+        html.Div(
+            [
+                html.H3("編集", style={"marginTop": "0", "color": "#495057"}),
+                html.Div(
+                    [
+                        html.H4("ノード追加"),
+                        dcc.Input(
+                            id="node-name-input",
+                            type="text",
+                            placeholder="ノード名",
+                            style={"marginRight": "10px", "padding": "5px"},
+                        ),
+                        dcc.Input(
+                            id="node-desc-input",
+                            type="text",
+                            placeholder="説明（任意）",
+                            style={"marginRight": "10px", "padding": "5px"},
+                        ),
+                        html.Button(
+                            "ノード追加",
+                            id="add-node-btn",
+                            style={
+                                "padding": "5px 15px",
+                                "backgroundColor": "#28a745",
+                                "color": "white",
+                                "border": "none",
+                                "borderRadius": "3px",
+                            },
+                        ),
+                    ],
+                    style={"marginBottom": "20px"},
+                ),
+                html.Div(
+                    [
+                        html.H4("エッジ追加"),
+                        dcc.Dropdown(
+                            id="edge-from-dropdown",
+                            placeholder="開始ノード",
+                            style={"marginBottom": "10px"},
+                        ),
+                        dcc.Dropdown(
+                            id="edge-to-dropdown",
+                            placeholder="終了ノード",
+                            style={"marginBottom": "10px"},
+                        ),
+                        dcc.Input(
+                            id="edge-name-input",
+                            type="text",
+                            placeholder="エッジ名",
+                            style={"marginRight": "10px", "padding": "5px", "width": "100px"},
+                        ),
+                        dcc.Input(
+                            id="edge-gain-input",
+                            type="number",
+                            placeholder="Gain",
+                            value=0,
+                            style={"marginRight": "10px", "padding": "5px", "width": "80px"},
+                        ),
+                        html.Button(
+                            "エッジ追加",
+                            id="add-edge-btn",
+                            style={
+                                "padding": "5px 15px",
+                                "backgroundColor": "#17a2b8",
+                                "color": "white",
+                                "border": "none",
+                                "borderRadius": "3px",
+                            },
+                        ),
+                    ],
+                    style={"marginBottom": "20px"},
+                ),
+                html.Div(
+                    [
+                        html.H4("削除"),
+                        html.Button(
+                            "選択要素を削除",
+                            id="delete-selected-btn",
+                            style={
+                                "padding": "8px 16px",
+                                "backgroundColor": "#dc3545",
+                                "color": "white",
+                                "border": "none",
+                                "borderRadius": "3px",
+                            },
+                        ),
+                    ],
+                ),
+            ],
+            style={
+                "background": "white",
+                "padding": "20px",
+                "margin": "20px",
+                "borderRadius": "10px",
+                "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
+            },
+        ),
         # 情報表示エリア
         html.Div(
             [
@@ -181,8 +306,10 @@ app.layout = html.Div(
             ],
             style={"display": "flex", "gap": "20px", "margin": "20px"},
         ),
-        # 非表示の要素（データ保存用）
+        # 非表示の要素（データ保存用・ダウンロード用）
         dcc.Store(id="graph-data-store"),
+        dcc.Download(id="download-json"),
+        dcc.Download(id="download-image"),
     ],
     style={
         "fontFamily": "Segoe UI, Tahoma, Geneva, Verdana, sans-serif",
@@ -316,6 +443,215 @@ def display_analysis_results(cycles_clicks, conflicts_clicks):
         return html.Div(conflict_items)
 
     return html.Div([html.H3("解析結果"), html.P("解析を実行してください")])
+
+
+@callback(
+    Output("download-json", "data"),
+    Input("export-json-btn", "n_clicks"),
+    prevent_initial_call=True,
+)
+def export_json(n_clicks):
+    """JSON形式でグラフデータをエクスポート"""
+    if n_clicks:
+        # 現在の日時でファイル名を生成
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"tangle_buster_graph_{timestamp}.json"
+
+        # GraphDataをJSON形式に変換
+        graph_dict = current_graph.to_dict()
+
+        return {
+            "content": json.dumps(graph_dict, ensure_ascii=False, indent=2),
+            "filename": filename,
+            "type": "application/json",
+        }
+
+    return dash.no_update
+
+
+@callback(
+    Output("cytoscape-graph", "generateImage"),
+    Input("export-png-btn", "n_clicks"),
+    Input("export-svg-btn", "n_clicks"),
+    prevent_initial_call=True,
+)
+def trigger_image_export(png_clicks, svg_clicks):
+    """PNG/SVG出力をトリガー"""
+    ctx = dash.callback_context
+    if not ctx.triggered:
+        return dash.no_update
+
+    button_id = ctx.triggered[0]["prop_id"].split(".")[0]
+
+    if button_id == "export-png-btn" and png_clicks:
+        return {
+            "type": "png",
+            "action": "download",
+            "options": {"output": "base64uri", "bg": "white", "full": True, "scale": 2},  # 高解像度
+        }
+    elif button_id == "export-svg-btn" and svg_clicks:
+        return {
+            "type": "svg",
+            "action": "download",
+            "options": {"output": "base64uri", "bg": "white", "full": True},
+        }
+
+    return dash.no_update
+
+
+@callback(
+    Output("download-image", "data"),
+    Input("cytoscape-graph", "imageData"),
+    prevent_initial_call=True,
+)
+def export_image(image_data):
+    """PNG/SVG形式で画像をエクスポート"""
+    if image_data:
+        # 現在の日時でファイル名を生成
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+
+        # base64データから形式を判定
+        if "data:image/png" in image_data:
+            filename = f"tangle_buster_graph_{timestamp}.png"
+            content_type = "image/png"
+        elif "data:image/svg" in image_data:
+            filename = f"tangle_buster_graph_{timestamp}.svg"
+            content_type = "image/svg+xml"
+        else:
+            # デフォルトはPNG
+            filename = f"tangle_buster_graph_{timestamp}.png"
+            content_type = "image/png"
+
+        return {
+            "content": image_data,
+            "filename": filename,
+            "type": content_type,
+            "base64": True,
+        }
+
+    return dash.no_update
+
+
+# エッジ追加用ドロップダウンの更新
+@callback(
+    [Output("edge-from-dropdown", "options"), Output("edge-to-dropdown", "options")],
+    Input("cytoscape-graph", "elements"),
+)
+def update_node_dropdowns(elements):
+    """ノードドロップダウンの選択肢を更新"""
+    if not elements:
+        return [], []
+
+    nodes = [elem for elem in elements if "source" not in elem.get("data", {})]
+    options = [
+        {"label": elem["data"].get("label", "Unnamed"), "value": elem["data"]["id"]}
+        for elem in nodes
+    ]
+
+    return options, options
+
+
+# ノード追加機能
+@callback(
+    [
+        Output("cytoscape-graph", "elements", allow_duplicate=True),
+        Output("node-name-input", "value"),
+        Output("node-desc-input", "value"),
+    ],
+    Input("add-node-btn", "n_clicks"),
+    [
+        dash.State("node-name-input", "value"),
+        dash.State("node-desc-input", "value"),
+        dash.State("cytoscape-graph", "elements"),
+    ],
+    prevent_initial_call=True,
+)
+def add_node(n_clicks, name, description, elements):
+    """ノードを追加"""
+    if not n_clicks or not name:
+        return dash.no_update, dash.no_update, dash.no_update
+
+    # グローバルグラフに追加
+    new_node = Node(name, description or "")
+    current_graph.add_node(new_node)
+
+    # 新しいelementsを生成
+    updated_elements = graph_to_cytoscape_elements(current_graph)
+
+    return updated_elements, "", ""
+
+
+# エッジ追加機能
+@callback(
+    [
+        Output("cytoscape-graph", "elements", allow_duplicate=True),
+        Output("edge-name-input", "value"),
+        Output("edge-gain-input", "value"),
+    ],
+    Input("add-edge-btn", "n_clicks"),
+    [
+        dash.State("edge-from-dropdown", "value"),
+        dash.State("edge-to-dropdown", "value"),
+        dash.State("edge-name-input", "value"),
+        dash.State("edge-gain-input", "value"),
+        dash.State("cytoscape-graph", "elements"),
+    ],
+    prevent_initial_call=True,
+)
+def add_edge(n_clicks, from_node, to_node, name, gain, elements):
+    """エッジを追加"""
+    if not n_clicks or not from_node or not to_node or not name:
+        return dash.no_update, dash.no_update, dash.no_update
+
+    if from_node == to_node:
+        return dash.no_update, dash.no_update, dash.no_update
+
+    # グローバルグラフに追加
+    new_edge = Edge(from_node, to_node, name, "", gain or 0)
+    current_graph.add_edge(new_edge)
+
+    # 新しいelementsを生成
+    updated_elements = graph_to_cytoscape_elements(current_graph)
+
+    return updated_elements, "", 0
+
+
+# 削除機能
+@callback(
+    Output("cytoscape-graph", "elements", allow_duplicate=True),
+    Input("delete-selected-btn", "n_clicks"),
+    [
+        dash.State("cytoscape-graph", "selectedNodeData"),
+        dash.State("cytoscape-graph", "selectedEdgeData"),
+    ],
+    prevent_initial_call=True,
+)
+def delete_selected(n_clicks, selected_nodes, selected_edges):
+    """選択された要素を削除"""
+    if not n_clicks:
+        return dash.no_update
+
+    # ノードを削除（関連するエッジも自動削除）
+    if selected_nodes:
+        for node in selected_nodes:
+            node_id = node.get("id")
+            if node_id and node_id in current_graph.nodes:
+                current_graph.remove_node(node_id)
+
+    # エッジを削除
+    if selected_edges:
+        for edge in selected_edges:
+            edge_id = edge.get("id")
+            if edge_id:
+                if edge.get("type") == "directed":
+                    current_graph.remove_edge(edge_id)
+                else:
+                    current_graph.remove_relation(edge_id)
+
+    # 新しいelementsを生成
+    updated_elements = graph_to_cytoscape_elements(current_graph)
+
+    return updated_elements
 
 
 def run_app(debug=True, port=8050):
