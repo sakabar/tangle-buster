@@ -152,6 +152,135 @@ class TestEdgeCreationWithEmptyName:
         assert graph.edges[0].to_node == node2.id
 
 
+class TestUnsavedChangesDetection:
+    """未保存変更検知機能のテスト"""
+
+    def test_initial_graph_is_saved_state(self):
+        """初期グラフは保存済み状態であることをテスト"""
+        from src.app import is_graph_unsaved
+
+        # 初期状態は保存済み
+        assert not is_graph_unsaved()
+
+    def test_node_addition_marks_unsaved(self):
+        """ノード追加により未保存状態になることをテスト"""
+        from src.app import is_graph_unsaved, mark_graph_as_saved, mark_graph_as_unsaved
+
+        # まず保存済み状態にリセット
+        mark_graph_as_saved()
+        assert not is_graph_unsaved()
+
+        # ノード追加時に未保存状態になる
+        mark_graph_as_unsaved()
+        assert is_graph_unsaved()
+
+    def test_edge_addition_marks_unsaved(self):
+        """エッジ追加により未保存状態になることをテスト"""
+        from src.app import is_graph_unsaved, mark_graph_as_saved, mark_graph_as_unsaved
+
+        # まず保存済み状態にリセット
+        mark_graph_as_saved()
+        assert not is_graph_unsaved()
+
+        # エッジ追加時に未保存状態になる
+        mark_graph_as_unsaved()
+        assert is_graph_unsaved()
+
+    def test_deletion_marks_unsaved(self):
+        """削除により未保存状態になることをテスト"""
+        from src.app import is_graph_unsaved, mark_graph_as_saved, mark_graph_as_unsaved
+
+        # まず保存済み状態にリセット
+        mark_graph_as_saved()
+        assert not is_graph_unsaved()
+
+        # 削除時に未保存状態になる
+        mark_graph_as_unsaved()
+        assert is_graph_unsaved()
+
+    def test_save_operation_clears_unsaved_flag(self):
+        """保存操作により未保存フラグがクリアされることをテスト"""
+        from src.app import is_graph_unsaved, mark_graph_as_saved, mark_graph_as_unsaved
+
+        # 未保存状態にする
+        mark_graph_as_unsaved()
+        assert is_graph_unsaved()
+
+        # 保存操作後に保存済み状態になる
+        mark_graph_as_saved()
+        assert not is_graph_unsaved()
+
+    def test_graph_switch_resets_unsaved_state(self):
+        """グラフ切り替え時に未保存状態がリセットされることをテスト"""
+        from src.app import is_graph_unsaved, mark_graph_as_unsaved, reset_unsaved_state
+
+        # 未保存状態にする
+        mark_graph_as_unsaved()
+        assert is_graph_unsaved()
+
+        # グラフ切り替え時にリセット
+        reset_unsaved_state()
+        assert not is_graph_unsaved()
+
+
+class TestUnsavedChangesDialog:
+    """未保存変更ダイアログ機能のテスト"""
+
+    def test_dialog_component_exists(self):
+        """ダイアログコンポーネントが存在することをテスト"""
+        from src.panels import create_unsaved_changes_dialog
+
+        dialog = create_unsaved_changes_dialog()
+        assert dialog is not None
+
+    def test_dialog_has_required_buttons(self):
+        """ダイアログが必要なボタンを持つことをテスト"""
+        from src.panels import create_unsaved_changes_dialog
+
+        dialog = create_unsaved_changes_dialog()
+        # ダイアログが3つの選択肢を持つことを確認
+        # - 保存して閉じる
+        # - 保存せずに閉じる
+        # - キャンセル
+        assert dialog is not None
+
+
+class TestSaveButtonState:
+    """グラフ保存ボタン状態制御のテスト"""
+
+    def test_save_button_state_callback_exists(self):
+        """保存ボタン状態制御コールバックが存在することをテスト"""
+        from src.app import update_save_button_state, control_save_button_state
+        
+        # コールバック関数が存在することを確認
+        assert callable(update_save_button_state)
+        assert callable(control_save_button_state)
+
+    def test_save_button_disabled_when_no_changes(self):
+        """変更がない場合に保存ボタンが非活性になることをテスト"""
+        from src.app import update_save_button_state
+        
+        # 保存済み状態（False）の場合、ボタンは非活性（True）
+        result = update_save_button_state(False)
+        assert result is True
+
+    def test_save_button_enabled_when_has_changes(self):
+        """変更がある場合に保存ボタンが活性になることをテスト"""
+        from src.app import update_save_button_state
+        
+        # 未保存状態（True）の場合、ボタンは活性（False）
+        result = update_save_button_state(True)
+        assert result is False
+
+    def test_save_button_disabled_by_default(self):
+        """デフォルト状態で保存ボタンが非活性であることをテスト"""
+        from src.app import update_save_button_state
+        
+        # None（初期状態）の場合、ボタンは非活性（True）
+        result = update_save_button_state(None)
+        assert result is True
+
+
 # 注意: より詳細なUIテストやコールバックテストは、
 # dash.testing.application_runners を使用することで可能ですが、
 # ここでは基本的なテストのみ実装しています

@@ -10,7 +10,7 @@ from datetime import datetime
 
 import dash
 import dash_cytoscape as cyto
-from dash import Input, Output, callback, html
+from dash import Input, Output, State, callback, clientside_callback, html
 
 from .converter import (
     create_empty_graph,
@@ -50,6 +50,40 @@ else:
     # 最初に見つかったグラフを現在のグラフとして設定
     current_graph_key = list(available_graphs.keys())[0]
     current_graph = available_graphs[current_graph_key]
+
+# 未保存状態管理
+_is_graph_unsaved = False
+
+
+def is_graph_unsaved():
+    """グラフが未保存かどうかを確認"""
+    return _is_graph_unsaved
+
+
+def mark_graph_as_unsaved():
+    """グラフを未保存状態にマーク"""
+    global _is_graph_unsaved
+    _is_graph_unsaved = True
+
+
+def mark_graph_as_saved():
+    """グラフを保存済み状態にマーク"""
+    global _is_graph_unsaved
+    _is_graph_unsaved = False
+
+
+def reset_unsaved_state():
+    """未保存状態をリセット（グラフ切り替え時用）"""
+    global _is_graph_unsaved
+    _is_graph_unsaved = False
+
+
+def update_save_button_state(unsaved_state):
+    """保存ボタンの状態を更新（未保存がない場合は非活性）"""
+    if unsaved_state is None:
+        return True  # 初期状態は非活性
+    return not unsaved_state  # 未保存でない場合は非活性
+
 
 # Dashアプリケーションを初期化
 app = dash.Dash(__name__)
@@ -160,16 +194,20 @@ def display_analysis_results(cycles_clicks, conflicts_clicks):
 
         cycle_items = [html.H3(f"サイクル検出結果 ({len(cycles)}個発見)")]
         for i, cycle in enumerate(cycles):
-            cycle_nodes = " → ".join(
-                [current_graph.nodes[node_id].name for node_id in cycle["nodes"]]
-            )
+            # 安全にノード名を取得（存在しない場合はIDを使用）
+            def get_node_name(node_id):
+                return current_graph.nodes.get(
+                    node_id, type("Node", (), {"name": f"未知ノード({node_id})"})()
+                ).name
+
+            cycle_nodes = " → ".join([get_node_name(node_id) for node_id in cycle["nodes"]])
+            first_node_name = get_node_name(cycle["nodes"][0]) if cycle["nodes"] else "未知"
+
             cycle_items.append(
                 html.Div(
                     [
                         html.H4(f"サイクル {i+1}"),
-                        html.P(
-                            f"ノード: {cycle_nodes} → {current_graph.nodes[cycle['nodes'][0]].name}"
-                        ),
+                        html.P(f"ノード: {cycle_nodes} → {first_node_name}"),
                         html.P(
                             f"Gain合計: {cycle['gain_total']}",
                             style={"color": "red" if cycle["gain_total"] < 0 else "green"},
@@ -189,8 +227,14 @@ def display_analysis_results(cycles_clicks, conflicts_clicks):
 
         conflict_items = [html.H3(f"対立関係 ({len(conflicts)}個)")]
         for conflict in conflicts:
-            node_a_name = current_graph.nodes[conflict.node_a].name
-            node_b_name = current_graph.nodes[conflict.node_b].name
+            # 安全にノード名を取得（存在しない場合はIDを使用）
+            def get_node_name(node_id):
+                return current_graph.nodes.get(
+                    node_id, type("Node", (), {"name": f"未知ノード({node_id})"})()
+                ).name
+
+            node_a_name = get_node_name(conflict.node_a)
+            node_b_name = get_node_name(conflict.node_b)
             conflict_items.append(
                 html.Div(
                     [
@@ -318,28 +362,32 @@ def update_node_dropdowns(elements):
         Output("cytoscape-graph", "elements", allow_duplicate=True),
         Output("node-name-input", "value"),
         Output("node-desc-input", "value"),
+        Output("unsaved-state-store", "data", allow_duplicate=True),
     ],
     Input("add-node-btn", "n_clicks"),
     [
-        dash.State("node-name-input", "value"),
-        dash.State("node-desc-input", "value"),
-        dash.State("cytoscape-graph", "elements"),
+        State("node-name-input", "value"),
+        State("node-desc-input", "value"),
+        State("cytoscape-graph", "elements"),
     ],
     prevent_initial_call=True,
 )
 def add_node(n_clicks, name, description, elements):
     """ノードを追加"""
     if not n_clicks or not name:
-        return dash.no_update, dash.no_update, dash.no_update
+        return dash.no_update, dash.no_update, dash.no_update, dash.no_update
 
     # グローバルグラフに追加
     new_node = Node(name, description or "")
     current_graph.add_node(new_node)
 
+    # 未保存状態にマーク
+    mark_graph_as_unsaved()
+
     # 新しいelementsを生成
     updated_elements = graph_to_cytoscape_elements(current_graph)
 
-    return updated_elements, "", ""
+    return updated_elements, "", "", True
 
 
 # エッジ追加機能
@@ -350,56 +398,86 @@ def add_node(n_clicks, name, description, elements):
         Output("edge-gain-input", "value"),
         Output("edge-from-dropdown", "value"),
         Output("edge-to-dropdown", "value"),
+        Output("unsaved-state-store", "data", allow_duplicate=True),
     ],
     Input("add-edge-btn", "n_clicks"),
     [
-        dash.State("edge-from-dropdown", "value"),
-        dash.State("edge-to-dropdown", "value"),
-        dash.State("edge-name-input", "value"),
-        dash.State("edge-gain-input", "value"),
-        dash.State("cytoscape-graph", "elements"),
+        State("edge-from-dropdown", "value"),
+        State("edge-to-dropdown", "value"),
+        State("edge-name-input", "value"),
+        State("edge-gain-input", "value"),
+        State("cytoscape-graph", "elements"),
     ],
     prevent_initial_call=True,
 )
 def add_edge(n_clicks, from_node, to_node, name, gain, elements):
     """エッジを追加"""
     if not n_clicks or not from_node or not to_node:
-        return dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+        return (
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+        )
 
     if from_node == to_node:
-        return dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+        return (
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+        )
 
     try:
         # グローバルグラフに追加
         new_edge = Edge(from_node, to_node, name or "", "", gain or 0)
         current_graph.add_edge(new_edge)
 
+        # 未保存状態にマーク
+        mark_graph_as_unsaved()
+
         # 新しいelementsを生成
         updated_elements = graph_to_cytoscape_elements(current_graph)
 
         # エッジ追加後：toのノードをfromに、toを空欄に
-        return updated_elements, "", 0, to_node, None
+        return updated_elements, "", 0, to_node, None, True
 
     except ValueError as e:
         # 重複エッジなどのエラーの場合、何も変更せず入力もクリアしない
         print(f"エッジ追加エラー: {e}")
-        return dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
+        return (
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+            dash.no_update,
+        )
 
 
 # 削除機能
 @callback(
-    Output("cytoscape-graph", "elements", allow_duplicate=True),
+    [
+        Output("cytoscape-graph", "elements", allow_duplicate=True),
+        Output("unsaved-state-store", "data", allow_duplicate=True),
+    ],
     Input("delete-selected-btn", "n_clicks"),
     [
-        dash.State("cytoscape-graph", "selectedNodeData"),
-        dash.State("cytoscape-graph", "selectedEdgeData"),
+        State("cytoscape-graph", "selectedNodeData"),
+        State("cytoscape-graph", "selectedEdgeData"),
     ],
     prevent_initial_call=True,
 )
 def delete_selected(n_clicks, selected_nodes, selected_edges):
     """選択された要素を削除"""
     if not n_clicks:
-        return dash.no_update
+        return dash.no_update, dash.no_update
+
+    has_changes = False
 
     # ノードを削除（関連するエッジも自動削除）
     if selected_nodes:
@@ -407,6 +485,7 @@ def delete_selected(n_clicks, selected_nodes, selected_edges):
             node_id = node.get("id")
             if node_id and node_id in current_graph.nodes:
                 current_graph.remove_node(node_id)
+                has_changes = True
 
     # エッジを削除
     if selected_edges:
@@ -415,13 +494,20 @@ def delete_selected(n_clicks, selected_nodes, selected_edges):
             if edge_id:
                 if edge.get("type") == "directed":
                     current_graph.remove_edge(edge_id)
+                    has_changes = True
                 else:
                     current_graph.remove_relation(edge_id)
+                    has_changes = True
 
-    # 新しいelementsを生成
-    updated_elements = graph_to_cytoscape_elements(current_graph)
+    if has_changes:
+        # 未保存状態にマーク
+        mark_graph_as_unsaved()
 
-    return updated_elements
+        # 新しいelementsを生成
+        updated_elements = graph_to_cytoscape_elements(current_graph)
+        return updated_elements, True
+
+    return dash.no_update, dash.no_update
 
 
 # グラフ選択・管理コールバック
@@ -430,6 +516,7 @@ def delete_selected(n_clicks, selected_nodes, selected_edges):
         Output("cytoscape-graph", "elements", allow_duplicate=True),
         Output("graph-selector", "options"),
         Output("graph-selector", "value"),
+        Output("unsaved-state-store", "data", allow_duplicate=True),
     ],
     [
         Input("graph-selector", "value"),
@@ -444,7 +531,7 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
 
     ctx = dash.callback_context
     if not ctx.triggered:
-        return dash.no_update, dash.no_update, dash.no_update
+        return dash.no_update, dash.no_update, dash.no_update, dash.no_update
 
     trigger_id = ctx.triggered[0]["prop_id"].split(".")[0]
 
@@ -453,8 +540,12 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
         if selected_graph in available_graphs:
             current_graph = available_graphs[selected_graph]
             current_graph_key = selected_graph
+
+            # グラフ切り替え時は未保存状態をリセット
+            reset_unsaved_state()
+
             elements = graph_to_cytoscape_elements(current_graph)
-            return elements, dash.no_update, dash.no_update
+            return elements, dash.no_update, dash.no_update, False
 
     elif trigger_id == "new-graph-btn" and new_clicks:
         # 新規グラフ作成（空のNode）
@@ -466,6 +557,9 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
         current_graph = new_graph
         current_graph_key = new_key
 
+        # 新規グラフは保存済み状態からスタート
+        reset_unsaved_state()
+
         # ドロップダウンオプションを更新
         options = [
             {"label": f"{graph.name} ({key})", "value": key}
@@ -473,7 +567,7 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
         ]
         elements = graph_to_cytoscape_elements(current_graph)
 
-        return elements, options, new_key
+        return elements, options, new_key, False
 
     elif trigger_id == "save-graph-btn" and save_clicks:
         # サンプルを除く全グラフを保存
@@ -489,6 +583,9 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
         else:
             print(f"{saved_count}個のグラフを保存しました")
 
+        # 保存後は保存済み状態にマーク
+        mark_graph_as_saved()
+
         # 保存後、利用可能グラフリストを更新
         available_graphs = load_all_graphs_from_directory("output")
         options = [
@@ -496,9 +593,71 @@ def manage_graphs(selected_graph, new_clicks, save_clicks):
             for key, graph in available_graphs.items()
         ]
 
-        return dash.no_update, options, dash.no_update
+        return dash.no_update, options, dash.no_update, False
 
-    return dash.no_update, dash.no_update, dash.no_update
+    return dash.no_update, dash.no_update, dash.no_update, dash.no_update
+
+
+# 保存ボタン状態制御コールバック
+@callback(
+    [
+        Output("save-graph-btn", "disabled"),
+        Output("save-graph-btn", "style"),
+    ],
+    Input("unsaved-state-store", "data"),
+)
+def control_save_button_state(unsaved_state):
+    """保存ボタンの活性/非活性を制御"""
+    from .styles import BUTTON_STYLES
+
+    is_disabled = update_save_button_state(unsaved_state)
+
+    if is_disabled:
+        # 非活性時のスタイル
+        disabled_style = {
+            **BUTTON_STYLES["orange"],
+            "opacity": "0.5",
+            "cursor": "not-allowed",
+            "marginLeft": "10px",
+        }
+        return True, disabled_style
+    else:
+        # 活性時のスタイル
+        enabled_style = {
+            **BUTTON_STYLES["orange"],
+            "marginLeft": "10px",
+        }
+        return False, enabled_style
+
+
+# beforeunloadイベント用のクライアントサイドコールバック
+# noqa: W293
+clientside_callback(
+    """
+    function(unsaved_state) {
+        // beforeunloadイベントリスナーを設定
+        window.onbeforeunload = function(e) {
+            if (unsaved_state) {
+                var message = '未保存の変更があります。本当にページを離れますか？';
+                e.returnValue = message;
+                return message;
+            }
+            return null;
+        };
+
+        // pagehideイベントも設定（iOS Safari対応）
+        window.onpagehide = function(e) {
+            if (unsaved_state && !e.persisted) {
+                return '未保存の変更があります。';
+            }
+        };
+
+        return window.dash_clientside.no_update;
+    }
+    """,
+    Output("graph-data-store", "data"),
+    Input("unsaved-state-store", "data"),
+)
 
 
 def run_app(debug=True, port=8050):

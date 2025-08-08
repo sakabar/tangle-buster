@@ -239,9 +239,83 @@ def create_hidden_elements():
     """非表示要素（データ保存用・ダウンロード用）を作成"""
     return [
         dcc.Store(id="graph-data-store"),
+        dcc.Store(id="unsaved-state-store", data=False),
         dcc.Download(id="download-json"),
         dcc.Download(id="download-image"),
+        create_unsaved_changes_dialog(),
     ]
+
+
+def create_unsaved_changes_dialog():
+    """未保存変更警告ダイアログを作成"""
+    return html.Div(
+        [
+            html.Div(
+                [
+                    html.Div(
+                        [
+                            html.H3(
+                                "未保存の変更があります",
+                                style={"margin": "0 0 20px 0", "color": "#dc3545"},
+                            ),
+                            html.P(
+                                "グラフに未保存の変更があります。どうしますか？",
+                                style={"marginBottom": "30px"},
+                            ),
+                            html.Div(
+                                [
+                                    html.Button(
+                                        "保存して閉じる",
+                                        id="save-and-close-btn",
+                                        style={
+                                            **BUTTON_STYLES["success"],
+                                            "marginRight": "10px",
+                                        },
+                                    ),
+                                    html.Button(
+                                        "保存せずに閉じる",
+                                        id="close-without-save-btn",
+                                        style={
+                                            **BUTTON_STYLES["danger"],
+                                            "marginRight": "10px",
+                                        },
+                                    ),
+                                    html.Button(
+                                        "キャンセル",
+                                        id="cancel-close-btn",
+                                        style=BUTTON_STYLES["secondary"],
+                                    ),
+                                ],
+                                style={"textAlign": "center"},
+                            ),
+                        ],
+                        style={
+                            "background": "white",
+                            "padding": "30px",
+                            "borderRadius": "10px",
+                            "boxShadow": "0 4px 20px rgba(0,0,0,0.3)",
+                            "minWidth": "400px",
+                            "maxWidth": "500px",
+                        },
+                    )
+                ],
+                style={
+                    "position": "fixed",
+                    "top": "0",
+                    "left": "0",
+                    "right": "0",
+                    "bottom": "0",
+                    "backgroundColor": "rgba(0,0,0,0.5)",
+                    "display": "flex",
+                    "alignItems": "center",
+                    "justifyContent": "center",
+                    "zIndex": "9999",
+                },
+            )
+        ],
+        id="unsaved-changes-dialog",
+        style={"display": "none"},
+    )
 
 
 def get_app_style():
