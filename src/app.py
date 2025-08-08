@@ -294,7 +294,7 @@ app.layout = html.Div(
                         dcc.Input(
                             id="edge-name-input",
                             type="text",
-                            placeholder="エッジ名",
+                            placeholder="エッジ名（任意）",
                             style={"marginRight": "10px", "padding": "5px", "width": "100px"},
                         ),
                         dcc.Input(
@@ -665,14 +665,14 @@ def add_node(n_clicks, name, description, elements):
 )
 def add_edge(n_clicks, from_node, to_node, name, gain, elements):
     """エッジを追加"""
-    if not n_clicks or not from_node or not to_node or not name:
+    if not n_clicks or not from_node or not to_node:
         return dash.no_update, dash.no_update, dash.no_update
 
     if from_node == to_node:
         return dash.no_update, dash.no_update, dash.no_update
 
     # グローバルグラフに追加
-    new_edge = Edge(from_node, to_node, name, "", gain or 0)
+    new_edge = Edge(from_node, to_node, name or "", "", gain or 0)
     current_graph.add_edge(new_edge)
 
     # 新しいelementsを生成

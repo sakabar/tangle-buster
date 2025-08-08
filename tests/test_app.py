@@ -106,6 +106,52 @@ class TestGraphManagementButtons:
         assert len(empty_graph.relations) == 0
 
 
+class TestEdgeCreationWithEmptyName:
+    """空のエッジ名でのエッジ作成テスト"""
+
+    def test_edge_creation_with_empty_name(self):
+        """空のエッジ名でエッジが作成できることをテスト"""
+        from src.core import Edge, GraphData, Node
+
+        # テスト用のグラフとノードを作成
+        graph = GraphData("Test Graph")
+        node1 = Node("Node1")
+        node2 = Node("Node2")
+        graph.add_node(node1)
+        graph.add_node(node2)
+
+        # 空のエッジ名でエッジを作成
+        edge = Edge(node1.id, node2.id, "", "", 0)
+        graph.add_edge(edge)
+
+        # エッジが正常に追加されたことを確認
+        assert len(graph.edges) == 1
+        assert graph.edges[0].name == ""
+        assert graph.edges[0].from_node == node1.id
+        assert graph.edges[0].to_node == node2.id
+
+    def test_edge_creation_with_none_name(self):
+        """None のエッジ名でもエッジが作成できることをテスト"""
+        from src.core import Edge, GraphData, Node
+
+        # テスト用のグラフとノードを作成
+        graph = GraphData("Test Graph")
+        node1 = Node("Node1")
+        node2 = Node("Node2")
+        graph.add_node(node1)
+        graph.add_node(node2)
+
+        # None のエッジ名でエッジを作成（app.pyで name or "" により空文字列になる）
+        edge = Edge(node1.id, node2.id, None or "", "", 0)
+        graph.add_edge(edge)
+
+        # エッジが正常に追加されたことを確認
+        assert len(graph.edges) == 1
+        assert graph.edges[0].name == ""
+        assert graph.edges[0].from_node == node1.id
+        assert graph.edges[0].to_node == node2.id
+
+
 # 注意: より詳細なUIテストやコールバックテストは、
 # dash.testing.application_runners を使用することで可能ですが、
 # ここでは基本的なテストのみ実装しています
