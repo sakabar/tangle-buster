@@ -10,7 +10,7 @@ from datetime import datetime
 
 import dash
 import dash_cytoscape as cyto
-from dash import Input, Output, callback, dcc, html
+from dash import Input, Output, callback, html
 
 from .converter import (
     create_empty_graph,
@@ -25,6 +25,15 @@ from .core import (
     get_conflicts,
     load_all_graphs_from_directory,
     save_graph_to_file,
+)
+from .panels import (
+    create_control_panel,
+    create_edit_panel,
+    create_graph_panel,
+    create_header_panel,
+    create_hidden_elements,
+    create_info_panel,
+    get_app_style,
 )
 
 # Cytoscapeの追加レイアウトを読み込み
@@ -46,341 +55,28 @@ else:
 app = dash.Dash(__name__)
 app.title = "Tangle Buster - 有向グラフ可視化ツール"
 
+
+# パネル順序定義（並べ替えやすくするため）
+def get_panel_layout():
+    """パネルレイアウトを定義（並び順を配列で管理）"""
+    panels = [
+        create_header_panel(),
+        create_control_panel(available_graphs, current_graph_key),
+        create_edit_panel(),
+        create_info_panel(),
+        create_graph_panel(current_graph, graph_to_cytoscape_elements, get_cytoscape_stylesheet),
+    ]
+
+    # 非表示要素を追加
+    panels.extend(create_hidden_elements())
+
+    return panels
+
+
 # レイアウト定義
 app.layout = html.Div(
-    [
-        # ヘッダー
-        html.Div(
-            [
-                html.H1(
-                    "Tangle Buster",
-                    style={"margin": "0", "fontSize": "2.5rem", "fontWeight": "300"},
-                ),
-                html.P(
-                    "有向グラフ可視化・解析ツール",
-                    style={"margin": "10px 0 0 0", "fontSize": "1.1rem", "opacity": "0.9"},
-                ),
-            ],
-            style={
-                "background": "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
-                "color": "white",
-                "padding": "20px",
-                "textAlign": "center",
-                "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
-            },
-        ),
-        # コントロールパネル
-        html.Div(
-            [
-                html.Div(
-                    [
-                        html.Label(
-                            "レイアウト:",
-                            style={"fontWeight": "500", "color": "#495057", "marginRight": "10px"},
-                        ),
-                        dcc.Dropdown(
-                            id="layout-dropdown",
-                            options=[
-                                {"label": "Dagre (階層化)", "value": "dagre"},
-                                {"label": "Breadthfirst (階層)", "value": "breadthfirst"},
-                                {"label": "Cose (物理)", "value": "cose"},
-                                {"label": "Circle (円形)", "value": "circle"},
-                                {"label": "Grid (格子)", "value": "grid"},
-                            ],
-                            value="dagre",
-                            style={"minWidth": "200px"},
-                        ),
-                    ],
-                    style={"display": "flex", "alignItems": "center", "gap": "15px"},
-                ),
-                # グラフ管理コントロール
-                html.Div(
-                    [
-                        html.Label(
-                            "グラフ選択:",
-                            style={"fontWeight": "500", "color": "#495057", "marginRight": "10px"},
-                        ),
-                        dcc.Dropdown(
-                            id="graph-selector",
-                            options=[
-                                {"label": f"{key} ({graph.name})", "value": key}
-                                for key, graph in available_graphs.items()
-                            ],
-                            value=current_graph_key,
-                            style={"minWidth": "250px"},
-                        ),
-                        html.Button(
-                            "新規グラフ",
-                            id="new-graph-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "border": "none",
-                                "borderRadius": "5px",
-                                "backgroundColor": "#28a745",
-                                "color": "white",
-                                "marginLeft": "10px",
-                            },
-                        ),
-                        html.Button(
-                            "グラフ保存",
-                            id="save-graph-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "border": "none",
-                                "borderRadius": "5px",
-                                "backgroundColor": "#fd7e14",
-                                "color": "white",
-                                "marginLeft": "10px",
-                            },
-                        ),
-                    ],
-                    style={
-                        "display": "flex",
-                        "alignItems": "center",
-                        "gap": "15px",
-                        "marginTop": "15px",
-                    },
-                ),
-                html.Div(
-                    [
-                        html.Button(
-                            "サイクル検出",
-                            id="detect-cycles-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "border": "none",
-                                "borderRadius": "5px",
-                                "backgroundColor": "#007bff",
-                                "color": "white",
-                                "marginRight": "10px",
-                            },
-                        ),
-                        html.Button(
-                            "対立関係表示",
-                            id="show-conflicts-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "border": "none",
-                                "borderRadius": "5px",
-                                "backgroundColor": "#6c757d",
-                                "color": "white",
-                                "marginRight": "10px",
-                            },
-                        ),
-                        html.Button(
-                            "JSON出力",
-                            id="export-json-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "border": "none",
-                                "borderRadius": "5px",
-                                "backgroundColor": "#17a2b8",
-                                "color": "white",
-                                "marginRight": "10px",
-                            },
-                        ),
-                        html.Button(
-                            "PNG出力",
-                            id="export-png-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "border": "none",
-                                "borderRadius": "5px",
-                                "backgroundColor": "#28a745",
-                                "color": "white",
-                                "marginRight": "10px",
-                            },
-                        ),
-                        html.Button(
-                            "SVG出力",
-                            id="export-svg-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "border": "none",
-                                "borderRadius": "5px",
-                                "backgroundColor": "#ffc107",
-                                "color": "black",
-                            },
-                        ),
-                    ],
-                    style={"display": "flex", "alignItems": "center", "gap": "15px"},
-                ),
-            ],
-            style={
-                "display": "flex",
-                "justifyContent": "space-between",
-                "alignItems": "center",
-                "padding": "20px",
-                "background": "white",
-                "margin": "20px",
-                "borderRadius": "10px",
-                "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
-            },
-        ),
-        # 編集パネル
-        html.Div(
-            [
-                html.H3("編集", style={"marginTop": "0", "color": "#495057"}),
-                html.Div(
-                    [
-                        html.H4("ノード追加"),
-                        dcc.Input(
-                            id="node-name-input",
-                            type="text",
-                            placeholder="ノード名",
-                            style={"marginRight": "10px", "padding": "5px"},
-                        ),
-                        dcc.Input(
-                            id="node-desc-input",
-                            type="text",
-                            placeholder="説明（任意）",
-                            style={"marginRight": "10px", "padding": "5px"},
-                        ),
-                        html.Button(
-                            "ノード追加",
-                            id="add-node-btn",
-                            style={
-                                "padding": "5px 15px",
-                                "backgroundColor": "#28a745",
-                                "color": "white",
-                                "border": "none",
-                                "borderRadius": "3px",
-                            },
-                        ),
-                    ],
-                    style={"marginBottom": "20px"},
-                ),
-                html.Div(
-                    [
-                        html.H4("エッジ追加"),
-                        dcc.Dropdown(
-                            id="edge-from-dropdown",
-                            placeholder="開始ノード",
-                            style={"marginBottom": "10px"},
-                        ),
-                        dcc.Dropdown(
-                            id="edge-to-dropdown",
-                            placeholder="終了ノード",
-                            style={"marginBottom": "10px"},
-                        ),
-                        dcc.Input(
-                            id="edge-name-input",
-                            type="text",
-                            placeholder="エッジ名（任意）",
-                            style={"marginRight": "10px", "padding": "5px", "width": "100px"},
-                        ),
-                        dcc.Input(
-                            id="edge-gain-input",
-                            type="number",
-                            placeholder="Gain",
-                            value=0,
-                            style={"marginRight": "10px", "padding": "5px", "width": "80px"},
-                        ),
-                        html.Button(
-                            "エッジ追加",
-                            id="add-edge-btn",
-                            style={
-                                "padding": "5px 15px",
-                                "backgroundColor": "#17a2b8",
-                                "color": "white",
-                                "border": "none",
-                                "borderRadius": "3px",
-                            },
-                        ),
-                    ],
-                    style={"marginBottom": "20px"},
-                ),
-                html.Div(
-                    [
-                        html.H4("削除"),
-                        html.Button(
-                            "選択要素を削除",
-                            id="delete-selected-btn",
-                            style={
-                                "padding": "8px 16px",
-                                "backgroundColor": "#dc3545",
-                                "color": "white",
-                                "border": "none",
-                                "borderRadius": "3px",
-                            },
-                        ),
-                    ],
-                ),
-            ],
-            style={
-                "background": "white",
-                "padding": "20px",
-                "margin": "20px",
-                "borderRadius": "10px",
-                "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
-            },
-        ),
-        # 情報表示エリア
-        html.Div(
-            [
-                html.Div(
-                    id="selected-info",
-                    style={
-                        "flex": "1",
-                        "background": "white",
-                        "padding": "20px",
-                        "borderRadius": "10px",
-                        "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
-                        "minHeight": "200px",
-                    },
-                ),
-                html.Div(
-                    id="analysis-results",
-                    style={
-                        "flex": "1",
-                        "background": "white",
-                        "padding": "20px",
-                        "borderRadius": "10px",
-                        "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
-                        "minHeight": "200px",
-                    },
-                ),
-            ],
-            style={"display": "flex", "gap": "20px", "margin": "20px"},
-        ),
-        # メインのグラフ表示エリア
-        html.Div(
-            [
-                cyto.Cytoscape(
-                    id="cytoscape-graph",
-                    elements=graph_to_cytoscape_elements(current_graph),
-                    stylesheet=get_cytoscape_stylesheet(),
-                    layout={"name": "dagre", "spacingFactor": 1.5},
-                    style={
-                        "width": "100%",
-                        "height": "600px",
-                        "border": "1px solid #ddd",
-                        "borderRadius": "5px",
-                    },
-                    responsive=True,
-                    boxSelectionEnabled=True,
-                    userPanningEnabled=True,
-                    userZoomingEnabled=True,
-                )
-            ],
-            style={
-                "margin": "20px",
-                "background": "white",
-                "borderRadius": "10px",
-                "padding": "10px",
-                "boxShadow": "0 2px 10px rgba(0,0,0,0.1)",
-            },
-        ),
-        # 非表示の要素（データ保存用・ダウンロード用）
-        dcc.Store(id="graph-data-store"),
-        dcc.Download(id="download-json"),
-        dcc.Download(id="download-image"),
-    ],
-    style={
-        "fontFamily": "Segoe UI, Tahoma, Geneva, Verdana, sans-serif",
-        "backgroundColor": "#f8f9fa",
-        "minHeight": "100vh",
-    },
+    children=get_panel_layout(),
+    style=get_app_style(),
 )
 
 
