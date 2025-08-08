@@ -187,6 +187,7 @@ def get_cytoscape_stylesheet() -> list[dict[str, Any]]:
             "style": {
                 "target-arrow-shape": "triangle",
                 "content": "data(gain)",
+                "font-size": "24px",
             },
         },
         # gain = 0 のエッジスタイル（黒）
