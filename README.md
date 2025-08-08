@@ -43,6 +43,44 @@ uv sync --extra dev
 
 ### 開発用コマンド
 
+#### テスト駆動開発（TDD）
+
+```bash
+# 基本テスト実行
+uv run pytest
+
+# カバレッジ付きテスト実行
+uv run pytest --cov=src
+
+# 詳細出力付きテスト実行
+uv run pytest -v
+
+# 特定のテストファイル実行
+uv run pytest tests/test_core.py
+
+# 特定のテストクラス実行
+uv run pytest tests/test_core.py::TestNode
+
+# ファイル変更監視モード（要pytest-watch）
+uv run ptw -- --cov=src
+```
+
+#### TDDワークフロー
+
+1. **Red（レッド）**: 失敗するテストを書く
+2. **Green（グリーン）**: テストを通す最小限のコードを書く
+3. **Refactor（リファクタリング）**: コードを改善する
+
+#### テスト構造
+
+```
+tests/
+├── __init__.py          # テストパッケージ初期化
+├── test_core.py         # コアクラステスト（Node, Edge, Relation, GraphData）
+├── test_converter.py    # 変換機能テスト（Cytoscape ↔ GraphData）
+└── test_app.py         # アプリケーションテスト（基本的なDashテスト）
+```
+
 #### コード品質管理
 
 ```bash
@@ -54,6 +92,9 @@ uv run ruff check src/ main.py
 
 # 自動修正付きリント
 uv run ruff check --fix src/ main.py
+
+# 全品質チェック（テスト + リント + フォーマット）
+uv run pytest && uv run black --check src/ main.py && uv run ruff check src/ main.py
 ```
 
 #### アプリケーション実行
