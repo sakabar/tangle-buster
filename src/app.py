@@ -348,6 +348,8 @@ def add_node(n_clicks, name, description, elements):
         Output("cytoscape-graph", "elements", allow_duplicate=True),
         Output("edge-name-input", "value"),
         Output("edge-gain-input", "value"),
+        Output("edge-from-dropdown", "value"),
+        Output("edge-to-dropdown", "value"),
     ],
     Input("add-edge-btn", "n_clicks"),
     [
@@ -362,10 +364,10 @@ def add_node(n_clicks, name, description, elements):
 def add_edge(n_clicks, from_node, to_node, name, gain, elements):
     """エッジを追加"""
     if not n_clicks or not from_node or not to_node:
-        return dash.no_update, dash.no_update, dash.no_update
+        return dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
 
     if from_node == to_node:
-        return dash.no_update, dash.no_update, dash.no_update
+        return dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
 
     try:
         # グローバルグラフに追加
@@ -375,12 +377,13 @@ def add_edge(n_clicks, from_node, to_node, name, gain, elements):
         # 新しいelementsを生成
         updated_elements = graph_to_cytoscape_elements(current_graph)
 
-        return updated_elements, "", 0
+        # エッジ追加後：toのノードをfromに、toを空欄に
+        return updated_elements, "", 0, to_node, None
 
     except ValueError as e:
         # 重複エッジなどのエラーの場合、何も変更せず入力もクリアしない
         print(f"エッジ追加エラー: {e}")
-        return dash.no_update, dash.no_update, dash.no_update
+        return dash.no_update, dash.no_update, dash.no_update, dash.no_update, dash.no_update
 
 
 # 削除機能
